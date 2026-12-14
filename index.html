@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TTILkVOkwM2jCcWDDanKF2VFx/LK2IgbUlljyY044nM=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-h7bLzIcY0UlxixNECfIHlJNUPR6A60F2KP7UcKD5WMk=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayFlow</title>
@@ -638,7 +638,7 @@ textarea.full{resize:vertical;min-height:64px;line-height:1.4;font-size:16px}
 <script>
 {
 // ---------- languages (FR source, EN, ES) ----------
-const LANG=(()=>{try{const v=localStorage.getItem('dayflow-lang');if(v==='fr'||v==='en'||v==='es')return v}catch(e){}const n=String(navigator.language||'fr').slice(0,2).toLowerCase();return n==='en'||n==='es'?n:'fr'})();
+const LANG=(()=>{try{const u=new URLSearchParams(location.search).get('lang');if(u==='fr'||u==='en'||u==='es')localStorage.setItem('dayflow-lang',u);const v=localStorage.getItem('dayflow-lang');if(v==='fr'||v==='en'||v==='es')return v}catch(e){}const n=String(navigator.language||'fr').slice(0,2).toLowerCase();return n==='en'||n==='es'?n:'fr'})();
 const LOC={fr:'fr-FR',en:'en-GB',es:'es-ES'}[LANG];
 const T3=(fr,en,es)=>LANG==='en'?en:LANG==='es'?es:fr;
 document.documentElement.lang=LANG;
