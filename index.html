@@ -105,6 +105,13 @@ h2.warn{color:var(--orange)}
 .swbg span{display:flex;align-items:center;gap:6px}
 .tc.swiping .swbg{opacity:1}
 .tc.l .swbg{background:var(--orange)}
+.tc.l:has(.tci[data-fut]) .swbg{background:var(--indigo)}
+.catch{border-radius:18px;padding:14px 16px;background:color-mix(in srgb,var(--orange) 13%,var(--card));margin-bottom:10px;box-shadow:var(--shadow)}
+.catch p{margin:0;font-size:15px;line-height:1.4;display:flex;gap:10px;align-items:flex-start}
+.catch p svg{color:var(--orange);margin-top:1px}
+.catch .cr{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.catch button{border:0;border-radius:999px;min-height:40px;padding:0 16px;font-size:15px;font-weight:700;background:var(--orange);color:#fff}
+.catch button.g{background:var(--fill);color:var(--label)}
 .swbg span:last-child{opacity:0}
 .tc.l .swbg span:first-child{opacity:0}
 .tc.l .swbg span:last-child{opacity:1}
@@ -112,10 +119,15 @@ h2.warn{color:var(--orange)}
 .tci::before{content:"";position:absolute;left:7px;top:12px;bottom:12px;width:5px;border-radius:3px;background:var(--c)}
 .tcx{flex:1}
 .ttl{margin:0;font-weight:650;font-size:17px;line-height:1.3}
-.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.mc{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 9px;border-radius:999px;background:var(--fill);color:var(--sec);white-space:nowrap}
-.mc.red{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
-.mc.c{background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 80%,var(--label))}
+.meta{margin-top:4px;font-size:14px;color:var(--sec);line-height:1.4}
+.mc{white-space:nowrap}
+.mc svg{vertical-align:-2px;margin-right:3px}
+.meta i{font-style:normal;color:var(--ter);margin:0 2px}
+.mc.red{color:var(--red);font-weight:600}
+.mc.c{color:color-mix(in srgb,var(--c) 85%,var(--label));font-weight:600}
+.trow.old .tci{background:color-mix(in srgb,var(--card) 55%,transparent)}
+.trow.old .tc{box-shadow:none}
+.trow.old .tcx,.trow.old .tcol,.trow.old .fx{opacity:.5}
 .ck{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;flex:none;margin:-8px -4px -8px 0}
 .ck i{width:28px;height:28px;border-radius:50%;border:2px solid var(--ter);display:grid;place-items:center;transition:all .2s;color:#fff}
 .ck:hover i{border-color:var(--c,var(--blue))}
@@ -384,7 +396,7 @@ textarea.full{resize:vertical;min-height:64px;line-height:1.4;font-size:16px}
         <p class="cap" id="cap"></p>
         <h2>Planning</h2>
         <div class="tl" id="tline"></div>
-        <p class="foot">Glisse une tâche vers la droite quand c'est fait, vers la gauche si tu l'as manquée. Touche-la pour plus d'actions.</p>
+        <p class="foot">Glisse une tâche vers la droite quand c'est fait, vers la gauche si tu l'as manquée (ou pour la reporter à demain si son créneau n'est pas encore arrivé). Touche-la pour plus d'actions.</p>
       </div>
       <div class="tside">
         <div class="sec" id="ofCard" hidden><h2 class="warn">Pas de place aujourd'hui</h2><div class="card" id="ofList"></div></div>
@@ -423,6 +435,7 @@ textarea.full{resize:vertical;min-height:64px;line-height:1.4;font-size:16px}
         <label class="fr"><span>Début de journée</span><input class="ti" id="ds" type="time"></label>
         <label class="fr"><span>Fin de journée</span><input class="ti" id="de" type="time"></label>
         <div class="fr sg"><span>Ton meilleur moment</span><div class="seg" id="peak" role="group" aria-label="Meilleur moment"><button data-pk="am">Matin</button><button data-pk="pm">Après-midi</button><button data-pk="eve">Soir</button></div></div>
+        <div class="fr sg"><span>Langue</span><div class="seg" id="langSeg" role="group" aria-label="Langue"><button data-lg="fr">Français</button><button data-lg="en">English</button><button data-lg="es">Español</button></div></div>
         <label class="fr"><span>Rappels 5 min avant</span><input type="checkbox" class="sw" id="remSw" role="switch"></label>
       </div>
       <p class="hint" id="remHint"></p>
@@ -463,6 +476,186 @@ textarea.full{resize:vertical;min-height:64px;line-height:1.4;font-size:16px}
 
 <script>
 {
+// ---------- languages (FR source, EN, ES) ----------
+const LANG=(()=>{try{const v=localStorage.getItem('dayflow-lang');if(v==='fr'||v==='en'||v==='es')return v}catch(e){}const n=String(navigator.language||'fr').slice(0,2).toLowerCase();return n==='en'||n==='es'?n:'fr'})();
+const LOC={fr:'fr-FR',en:'en-GB',es:'es-ES'}[LANG];
+const T3=(fr,en,es)=>LANG==='en'?en:LANG==='es'?es:fr;
+document.documentElement.lang=LANG;
+const I18N=(()=>{
+if(LANG==='fr')return{tr:s=>s,start(){}};
+const E=LANG==='en'?0:1;
+// exact text (whole text node / attribute, trimmed)
+const D={
+"Aujourd'hui":["Today","Hoy"],"aujourd'hui":["today","hoy"],"Auj.":["Today","Hoy"],"Demain":["Tomorrow","Mañana"],"demain":["tomorrow","mañana"],
+"Semaine":["Week","Semana"],"Tâches":["Tasks","Tareas"],"Moi":["Me","Yo"],"Profil":["Profile","Perfil"],
+"Recalculer à partir de maintenant":["Recalculate from now","Recalcular desde ahora"],
+"Ton énergie":["Your energy","Tu energía"],"Niveau d'énergie":["Energy level","Nivel de energía"],"Planning":["Schedule","Planificación"],
+"Fatigué":["Tired","Cansado"],"Ça va":["Okay","Normal"],"En forme":["Energised","En forma"],
+"Sprints de 25 min avec pauses. Tâches légères d'abord.":["25-min sprints with breaks. Light tasks first.","Sprints de 25 min con pausas. Primero las tareas ligeras."],
+"Blocs de 50 min. Le plus urgent d'abord.":["50-min blocks. Most urgent first.","Bloques de 50 min. Lo más urgente primero."],
+"Blocs de 90 min en travail profond. Le plus dur d'abord.":["90-min deep-work blocks. Hardest first.","Bloques de 90 min de trabajo profundo. Lo más difícil primero."],
+"Glisse une tâche vers la droite quand c'est fait, vers la gauche si tu l'as manquée (ou pour la reporter à demain si son créneau n'est pas encore arrivé). Touche-la pour plus d'actions.":["Swipe a task right when it's done, left if you missed it (or to move it to tomorrow if its slot hasn't come yet). Tap it for more actions.","Desliza una tarea a la derecha cuando esté hecha y a la izquierda si te la saltaste (o para pasarla a mañana si su hueco aún no ha llegado). Tócala para ver más acciones."],
+"Pas de place aujourd'hui":["No room today","No cabe hoy"],"Voir":["See","Ver"],"Ta semaine":["Your week","Tu semana"],"Ouvrir":["Open","Abrir"],"Jours":["Days","Días"],
+"Projection selon ton énergie, tes plans fixes et tes échéances. Elle se recalcule à chaque changement.":["Forecast based on your energy, fixed plans and deadlines. It updates with every change.","Previsión según tu energía, tus planes fijos y tus plazos. Se recalcula con cada cambio."],
+"Ajouter : Réviser stats 1h demain !!":["Add: Revise stats 1h tomorrow !!","Añadir: Repasar estadística 1h mañana !!"],
+"Ajouter une tâche en une phrase":["Add a task in one sentence","Añade una tarea en una frase"],"Ajouter":["Add","Añadir"],"Filtre":["Filter","Filtro"],
+"À faire":["To do","Por hacer"],"Plus tard":["Later","Más tarde"],"Plans fixes":["Fixed plans","Planes fijos"],"Matières":["Subjects","Asignaturas"],
+"Tes progrès et tes réglages":["Your progress and settings","Tu progreso y tus ajustes"],"Bilan du jour":["Daily review","Resumen del día"],
+"Ce que tu as fait, ce qui reste, demain":["What you did, what's left, tomorrow","Lo que hiciste, lo que queda, mañana"],
+"Réglages":["Settings","Ajustes"],"Prénom":["First name","Nombre"],"Ton prénom":["Your first name","Tu nombre"],"Début de journée":["Day starts","Inicio del día"],"Fin de journée":["Day ends","Fin del día"],
+"Ton meilleur moment":["Your best time","Tu mejor momento"],"Meilleur moment":["Best time","Mejor momento"],"Matin":["Morning","Mañana"],"Après-midi":["Afternoon","Tarde"],"Soir":["Evening","Noche"],
+"Rappels 5 min avant":["Reminders 5 min before","Recordatorios 5 min antes"],"Langue":["Language","Idioma"],
+"Compte":["Account","Cuenta"],"Synchronisation":["Sync","Sincronización"],"Partager":["Share","Compartir"],
+"Ajouter ma journée au Calendrier":["Add my day to Calendar","Añadir mi día al Calendario"],"Copier mon planning":["Copy my schedule","Copiar mi planificación"],
+"Données":["Data","Datos"],"Recommencer la journée":["Restart the day","Reiniciar el día"],"Charger la semaine exemple":["Load the sample week","Cargar la semana de ejemplo"],"Tout effacer":["Erase everything","Borrar todo"],
+"Installer DayFlow":["Install DayFlow","Instalar DayFlow"],"Partager → Sur l'écran d'accueil":["Share → Add to Home Screen","Compartir → Añadir a pantalla de inicio"],
+"Sur iPad ou iPhone, ajoute DayFlow à l'écran d'accueil depuis Safari : c'est nécessaire pour les rappels, et l'appli marche même hors ligne.":["On iPad or iPhone, add DayFlow to your Home Screen from Safari: reminders need it, and the app works offline too.","En iPad o iPhone, añade DayFlow a la pantalla de inicio desde Safari: es necesario para los recordatorios, y la app funciona incluso sin conexión."],
+"Concept issu d'un projet de groupe à l'Universidad Europea de Andalucía (Product and Service Management, G1). Appli conçue et développée par Theo.":["Concept from a group project at Universidad Europea de Andalucía (Product and Service Management, G1). App designed and built by Theo.","Concepto surgido de un proyecto de grupo en la Universidad Europea de Andalucía (Product and Service Management, G1). App diseñada y desarrollada por Theo."],
+"Navigation":["Navigation","Navegación"],"Nouvelle tâche":["New task","Nueva tarea"],"Annuler":["Cancel","Cancelar"],"Voir ma semaine":["See my week","Ver mi semana"],
+"En ce moment":["Right now","Ahora mismo"],"En cours":["In progress","En curso"],"Prochaine tâche":["Next task","Siguiente tarea"],"C'est maintenant":["It's now","Es ahora"],
+"Démarrer le focus":["Start focus","Iniciar enfoque"],"C'est fait":["Done","Hecho"],"Commencer maintenant":["Start now","Empezar ahora"],
+"Journée bouclée":["Day wrapped up","Día completado"],"Tout est fait. Bravo !":["All done. Well done!","Todo hecho. ¡Bravo!"],"Profite de ta soirée, tu l'as méritée.":["Enjoy your evening, you've earned it.","Disfruta de tu tarde, te la has ganado."],
+"Voir mon bilan":["See my review","Ver mi resumen"],"Plus de créneau libre":["No free slot left","No quedan huecos libres"],"Ce qui n'est pas fini passe automatiquement à demain.":["Anything unfinished moves to tomorrow automatically.","Lo que no termines pasa a mañana automáticamente."],
+"Journée libre":["Free day","Día libre"],"Rien de prévu":["Nothing planned","Nada previsto"],"Ajoute ta première tâche, DayFlow lui trouve un créneau.":["Add your first task, DayFlow finds it a slot.","Añade tu primera tarea, DayFlow le encuentra un hueco."],"Ajouter une tâche":["Add a task","Añadir una tarea"],
+"fait":["done","hecho"],"à faire":["to do","por hacer"],"de libre":["free","libre"],"Fait":["Done","Hecho"],"Manqué":["Missed","Saltada"],
+"C'était fait":["It was done","Ya estaba hecho"],"Rien de prévu. Touche le bouton + pour ajouter une tâche.":["Nothing planned. Tap the + button to add a task.","Nada previsto. Toca el botón + para añadir una tarea."],
+"Rien de prévu pour l'instant.":["Nothing planned yet.","Nada previsto por ahora."],"Journée libre.":["Free day.","Día libre."],"Journée libre pour l'instant.":["Free day for now.","Día libre por ahora."],
+"Après cette semaine":["After this week","Después de esta semana"],"Heure fixe":["Fixed time","Hora fija"],
+"En retard":["Overdue","Atrasada"],"Pour aujourd'hui":["Due today","Para hoy"],"Pour demain":["Due tomorrow","Para mañana"],"Cette semaine":["This week","Esta semana"],
+"Terminées aujourd'hui":["Finished today","Terminadas hoy"],
+"Rien de prévu pour plus tard. Écris « demain » ou « lundi » dans le champ d'ajout pour planifier à l'avance.":["Nothing planned for later. Type “tomorrow” or “Monday” in the add field to plan ahead.","Nada previsto para más tarde. Escribe «mañana» o «lunes» en el campo de añadir para planificar con antelación."],
+"Tout est fait pour aujourd'hui. Ajoute une tâche avec le champ ci-dessus.":["Everything's done for today. Add a task with the field above.","Todo hecho por hoy. Añade una tarea con el campo de arriba."],
+"Cours, sport, repas : DayFlow place tes tâches autour. L'import accepte les fichiers .ics de ta fac ou de Google Agenda.":["Classes, sport, meals: DayFlow fits your tasks around them. Import accepts .ics files from your uni or Google Calendar.","Clases, deporte, comidas: DayFlow coloca tus tareas alrededor. La importación acepta archivos .ics de tu universidad o de Google Calendar."],
+"Importer un emploi du temps (.ics)":["Import a timetable (.ics)","Importar un horario (.ics)"],"Nouveau plan fixe":["New fixed plan","Nuevo plan fijo"],"Nouvelle matière":["New subject","Nueva asignatura"],
+"Astuce : dans le champ d'ajout, écris #Nom pour ranger une tâche dans une matière.":["Tip: in the add field, type #Name to file a task under a subject.","Consejo: en el campo de añadir, escribe #Nombre para guardar una tarea en una asignatura."],
+"Sans matière":["No subject","Sin asignatura"],"Répartition par matière":["Split by subject","Reparto por asignatura"],"Temps par matière sur 7 jours":["Time per subject over 7 days","Tiempo por asignatura en 7 días"],
+"7 jours":["7 days","7 días"],"0 min":["0 min","0 min"],"Coche des tâches pour voir ton temps par matière.":["Check off tasks to see your time per subject.","Marca tareas para ver tu tiempo por asignatura."],
+"jour d'affilée":["day in a row","día seguido"],"jours d'affilée":["days in a row","días seguidos"],"sur 7 jours":["over 7 days","en 7 días"],"Travail par jour":["Work per day","Trabajo por día"],
+"de travail":["of work","de trabajo"],"tâche finie":["task finished","tarea terminada"],"tâches finies":["tasks finished","tareas terminadas"],"Par matière":["By subject","Por asignatura"],"Fait aujourd'hui":["Done today","Hecho hoy"],
+"Rien coché pour l'instant. Demain est un autre jour.":["Nothing checked off yet. Tomorrow is another day.","Nada marcado por ahora. Mañana será otro día."],
+"Reste à faire · ce qui n'est pas fini passe automatiquement à demain":["Still to do · anything unfinished moves to tomorrow automatically","Pendiente · lo que no termines pasa a mañana automáticamente"],"urgent":["urgent","urgente"],
+"Matière":["Subject","Asignatura"],"Aucune":["None","Ninguna"],"+ Nouvelle":["+ New","+ Nueva"],"Nom de la nouvelle matière":["New subject name","Nombre de la nueva asignatura"],
+"Durée":["Duration","Duración"],"Plus court":["Shorter","Más corto"],"Plus long":["Longer","Más largo"],"Priorité":["Priority","Prioridad"],"Basse":["Low","Baja"],"Moyenne":["Medium","Media"],"Haute":["High","Alta"],
+"Échéance":["Deadline","Plazo"],"Aucune échéance":["No deadline","Sin plazo"],"Effort":["Effort","Esfuerzo"],"Léger":["Light","Ligero"],"Profond":["Deep","Profundo"],
+"Répéter":["Repeat","Repetir"],"Jamais":["Never","Nunca"],"Chaque jour":["Every day","Cada día"],"Lun–ven":["Mon–Fri","Lun–vie"],"Jours…":["Days…","Días…"],"Une fois":["Once","Una vez"],"Quotidien":["Daily","Diario"],
+"Quand":["When","Cuándo"],"Autre jour":["Another day","Otro día"],"Date":["Date","Fecha"],"À une heure précise":["At a set time","A una hora concreta"],"Heure":["Time","Hora"],
+"Étapes":["Steps","Pasos"],"Ajouter une étape":["Add a step","Añadir un paso"],"Supprimer l'étape":["Delete step","Eliminar paso"],"Notes":["Notes","Notas"],
+"Une routine : elle revient chaque jour choisi, à faire dans la journée. Ce qui n'est pas fait ne s'accumule pas.":["A routine: it comes back on each chosen day, to do during the day. What isn't done doesn't pile up.","Una rutina: vuelve cada día elegido, para hacer durante el día. Lo que no se hace no se acumula."],
+"La tâche sera bloquée à cette heure-là, les autres s'organisent autour.":["The task will be locked at that time, the others arrange themselves around it.","La tarea quedará fijada a esa hora y las demás se organizan alrededor."],
+"Les tâches profondes vont dans tes blocs les plus longs, à ton meilleur moment.":["Deep tasks go into your longest blocks, at your best time.","Las tareas profundas van en tus bloques más largos, en tu mejor momento."],
+"Supprimer la tâche":["Delete task","Eliminar tarea"],"Supprimer le plan fixe":["Delete fixed plan","Eliminar plan fijo"],"Supprimer la matière":["Delete subject","Eliminar asignatura"],
+"Titre":["Title","Título"],"Titre, ex. Basket":["Title, e.g. Basketball","Título, p. ej. Baloncesto"],"Que dois-tu faire ?":["What do you need to do?","¿Qué tienes que hacer?"],"Nom, ex. Statistiques":["Name, e.g. Statistics","Nombre, p. ej. Estadística"],
+"Début":["Start","Inicio"],"Fin":["End","Fin"],"Revient automatiquement les jours choisis.":["Comes back automatically on the chosen days.","Vuelve automáticamente los días elegidos."],
+"Couleur":["Colour","Color"],"La couleur apparaît sur les tâches, les plans fixes et ton bilan.":["The colour shows on tasks, fixed plans and your review.","El color aparece en las tareas, los planes fijos y tu resumen."],
+"Modifier la tâche":["Edit task","Editar tarea"],"Modifier le plan":["Edit plan","Editar plan"],"Modifier la matière":["Edit subject","Editar asignatura"],
+"Fermer":["Close","Cerrar"],"OK":["OK","OK"],"Enregistrer":["Save","Guardar"],"Créer":["Create","Crear"],"Terminé":["Done","Hecho"],"Pause":["Pause","Pausa"],"Reprendre":["Resume","Reanudar"],
+"Mode focus":["Focus mode","Modo enfoque"],"Bloc terminé":["Block finished","Bloque terminado"],"Temps écoulé. Touche « Terminé » si c'est fait.":["Time's up. Tap “Done” if it's finished.","Se acabó el tiempo. Toca «Hecho» si lo has terminado."],
+"Je l'ai manqué, recalculer":["I missed it, recalculate","Me la salté, recalcular"],"Reporter à demain":["Move to tomorrow","Pasar a mañana"],"Plus d'options":["More options","Más opciones"],
+"Le GPS de ta journée":["The GPS for your day","El GPS de tu día"],"Comment tu t'appelles ?":["What's your name?","¿Cómo te llamas?"],
+"Tu écris, il planifie":["You type, it plans","Tú escribes, él planifica"],"« Réviser stats 1h demain » : DayFlow trouve le bon créneau.":["“Revise stats 1h tomorrow”: DayFlow finds the right slot.","«Repasar estadística 1h mañana»: DayFlow encuentra el hueco adecuado."],
+"Selon ton énergie":["Fits your energy","Según tu energía"],"Fatigué ou en forme, tes blocs de travail s'adaptent.":["Tired or full of energy, your work blocks adapt.","Cansado o en forma, tus bloques de trabajo se adaptan."],
+"Il recalcule tout seul":["It recalculates by itself","Recalcula solo"],"Une tâche manquée ? La suite se réorganise, comme un GPS.":["Missed a task? The rest reorganises itself, like a GPS.","¿Te saltaste una tarea? El resto se reorganiza, como un GPS."],
+"Découvrir avec un exemple":["Try it with an example","Descubrir con un ejemplo"],"Commencer de zéro":["Start from scratch","Empezar de cero"],
+"Essaie par exemple":["Try for example","Prueba por ejemplo"],
+"Tu peux écrire une durée (45min, 1h30), un jour (demain, lundi, le 3), une heure (à 17h), une priorité (! à !!!), une matière (#Marketing), une échéance (pour vendredi) ou une routine (tous les jours, chaque lundi).":["You can type a duration (45min, 1h30), a day (tomorrow, Monday, the 3rd), a time (at 5pm), a priority (! to !!!), a subject (#Marketing), a deadline (by Friday) or a routine (every day, every Monday).","Puedes escribir una duración (45min, 1h30), un día (mañana, lunes, el 3), una hora (a las 17h), una prioridad (! a !!!), una asignatura (#Marketing), un plazo (para el viernes) o una rutina (cada día, cada lunes)."],
+"Écris d'abord ce que tu dois faire.":["First type what you need to do.","Primero escribe lo que tienes que hacer."],"Donne-lui un titre.":["Give it a title.","Ponle un título."],"Donne un nom à la matière.":["Give the subject a name.","Ponle un nombre a la asignatura."],
+"Choisis au moins un jour.":["Pick at least one day.","Elige al menos un día."],"Choisis une date à partir d'aujourd'hui.":["Pick a date from today onwards.","Elige una fecha a partir de hoy."],"L'heure de fin doit être après l'heure de début.":["The end time must be after the start time.","La hora de fin debe ser posterior a la de inicio."],
+"Tâche ajoutée":["Task added","Tarea añadida"],"Tâche modifiée":["Task updated","Tarea modificada"],"Tâche supprimée":["Task deleted","Tarea eliminada"],"Plan fixe ajouté":["Fixed plan added","Plan fijo añadido"],"Plan fixe modifié":["Fixed plan updated","Plan fijo modificado"],"Plan fixe supprimé":["Fixed plan deleted","Plan fijo eliminado"],
+"Matière ajoutée":["Subject added","Asignatura añadida"],"Matière modifiée":["Subject updated","Asignatura modificada"],"Matière supprimée":["Subject deleted","Asignatura eliminada"],
+"Reportée à demain":["Moved to tomorrow","Pasada a mañana"],"Remise à aujourd'hui":["Moved back to today","Devuelta a hoy"],"Journée recommencée":["Day restarted","Día reiniciado"],"Semaine exemple chargée":["Sample week loaded","Semana de ejemplo cargada"],"Tout est effacé":["Everything erased","Todo borrado"],
+"Planning copié":["Schedule copied","Planificación copiada"],"Copie impossible ici":["Can't copy here","No se puede copiar aquí"],"Ces plans sont déjà importés":["These plans are already imported","Estos planes ya están importados"],"Aucun cours ou événement à venir dans ce fichier":["No upcoming class or event in this file","No hay clases ni eventos próximos en este archivo"],
+"Aucune tâche planifiée aujourd'hui":["No task planned today","Ninguna tarea planificada hoy"],"Ouvre le fichier pour l'ajouter au Calendrier":["Open the file to add it to Calendar","Abre el archivo para añadirlo al Calendario"],"Ouvre DayFlow depuis son lien pour l'ajouter au Calendrier":["Open DayFlow from its link to add it to Calendar","Abre DayFlow desde su enlace para añadirlo al Calendario"],
+"Ouvre DayFlow depuis son lien pour activer les rappels":["Open DayFlow from its link to turn on reminders","Abre DayFlow desde su enlace para activar los recordatorios"],
+"Ajoute d'abord DayFlow à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvre-le de là":["First add DayFlow to your Home Screen (Share → Add to Home Screen), then open it from there","Primero añade DayFlow a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrelo desde ahí"],
+"Les notifications ne sont pas disponibles sur ce navigateur":["Notifications aren't available in this browser","Las notificaciones no están disponibles en este navegador"],"Notifications refusées. Autorise-les dans les Réglages de l'appareil.":["Notifications blocked. Allow them in your device Settings.","Notificaciones rechazadas. Permítelas en los Ajustes del dispositivo."],
+"Rappels actifs quand DayFlow est ouvert":["Reminders on while DayFlow is open","Recordatorios activos con DayFlow abierto"],"Rappels actifs sur cet appareil, même appli fermée.":["Reminders on for this device, even with the app closed.","Recordatorios activos en este dispositivo, incluso con la app cerrada."],
+"Rappels activés quand DayFlow est ouvert":["Reminders on while DayFlow is open","Recordatorios activados con DayFlow abierto"],"Rappels activés, même appli fermée":["Reminders on, even with the app closed","Recordatorios activados, incluso con la app cerrada"],"Rappels activés. Connecte-toi pour les recevoir même appli fermée.":["Reminders on. Sign in to get them even with the app closed.","Recordatorios activados. Inicia sesión para recibirlos incluso con la app cerrada."],
+"Ton bilan du jour est prêt":["Your daily review is ready","Tu resumen del día está listo"],
+"Compte DayFlow":["DayFlow account","Cuenta DayFlow"],"Se connecter ou créer un compte":["Sign in or create an account","Inicia sesión o crea una cuenta"],"Se connecter":["Sign in","Iniciar sesión"],"Créer un compte":["Create an account","Crear una cuenta"],"Se déconnecter":["Sign out","Cerrar sesión"],
+"Email":["Email","Correo"],"Mot de passe (6 caractères min.)":["Password (6 characters min.)","Contraseña (mín. 6 caracteres)"],"Mot de passe oublié ?":["Forgot password?","¿Olvidaste la contraseña?"],"Nouveau mot de passe":["New password","Nueva contraseña"],"Nouveau mot de passe (6 caractères min.)":["New password (6 characters min.)","Nueva contraseña (mín. 6 caracteres)"],
+"Connecté":["Signed in","Conectado"],"Hors ligne":["Offline","Sin conexión"],"Chargement…":["Loading…","Cargando…"],"Indisponible hors ligne":["Unavailable offline","No disponible sin conexión"],"Synchroniser maintenant":["Sync now","Sincronizar ahora"],"Un instant…":["One moment…","Un momento…"],"En cours…":["Working…","En curso…"],
+"Compte créé":["Account created","Cuenta creada"],"Compte créé. Clique sur le lien reçu par email, puis reviens te connecter ici.":["Account created. Click the link in your email, then come back here to sign in.","Cuenta creada. Haz clic en el enlace del correo y vuelve aquí para iniciar sesión."],
+"Confirme d'abord ton email : clique sur le lien reçu.":["Confirm your email first: click the link you received.","Primero confirma tu correo: haz clic en el enlace recibido."],"Email ou mot de passe incorrect.":["Wrong email or password.","Correo o contraseña incorrectos."],"Entre une adresse email valide.":["Enter a valid email address.","Introduce un correo válido."],
+"Email envoyé. Ouvre le lien pour choisir un nouveau mot de passe.":["Email sent. Open the link to choose a new password.","Correo enviado. Abre el enlace para elegir una nueva contraseña."],"Mot de passe modifié":["Password changed","Contraseña cambiada"],"Mot de passe trop court (6 caractères minimum).":["Password too short (6 characters minimum).","Contraseña demasiado corta (mínimo 6 caracteres)."],
+"Trop de tentatives. Réessaie dans quelques minutes.":["Too many attempts. Try again in a few minutes.","Demasiados intentos. Vuelve a intentarlo en unos minutos."],"Un compte existe déjà avec cet email. Connecte-toi.":["An account already exists with this email. Sign in.","Ya existe una cuenta con este correo. Inicia sesión."],
+"Déconnecté. Ton planning reste sur cet appareil.":["Signed out. Your schedule stays on this device.","Sesión cerrada. Tu planificación se queda en este dispositivo."],"Échec, nouvel essai bientôt":["Failed, retrying soon","Error, se reintentará pronto"],
+"Retrouve ton planning sur ton iPad, ton téléphone et ton ordinateur, et reçois les rappels même appli fermée.":["Get your schedule on your iPad, phone and computer, and receive reminders even with the app closed.","Accede a tu planificación en tu iPad, tu móvil y tu ordenador, y recibe recordatorios incluso con la app cerrada."],
+"Ton planning est sauvegardé en ligne et synchronisé sur tous tes appareils.":["Your schedule is saved online and synced across all your devices.","Tu planificación se guarda en línea y se sincroniza en todos tus dispositivos."],"Tes modifications sont envoyées automatiquement.":["Your changes are sent automatically.","Tus cambios se envían automáticamente."],
+"Sans titre":["Untitled","Sin título"],"Planifié par DayFlow":["Planned by DayFlow","Planificado por DayFlow"],
+"Effort léger":["Light effort","Esfuerzo ligero"],"Effort profond":["Deep effort","Esfuerzo profundo"],"Priorité basse":["Low priority","Prioridad baja"],"Priorité moyenne":["Medium priority","Prioridad media"],"Priorité haute":["High priority","Prioridad alta"],
+"Tous les jours":["Every day","Todos los días"],"Du lundi au vendredi":["Monday to Friday","De lunes a viernes"],"Aujourd'hui seulement":["Today only","Solo hoy"],
+"Les tâches difficiles vont en priorité à ton meilleur moment.":["Hard tasks go first into your best time.","Las tareas difíciles van primero a tu mejor momento."],
+"Rouge":["Red","Rojo"],"Orange":["Orange","Naranja"],"Jaune":["Yellow","Amarillo"],"Vert":["Green","Verde"],"Turquoise":["Teal","Turquesa"],"Bleu":["Blue","Azul"],"Indigo":["Indigo","Índigo"],"Violet":["Purple","Morado"],"Rose":["Pink","Rosa"],"Marron":["Brown","Marrón"],
+"Maintenant":["Now","Ahora"],"Semaine ":["Week","Semana"],"Aucun":["None","Ninguno"],
+// sample week
+"Cours de marketing":["Marketing class","Clase de marketing"],"Déjeuner":["Lunch","Comida"],"Dîner entre amis":["Dinner with friends","Cena con amigos"],"Basket":["Basketball","Baloncesto"],
+"Slides du projet de groupe":["Group project slides","Diapositivas del proyecto de grupo"],"Réviser l'examen de Gestión":["Revise for the Gestión exam","Repasar el examen de Gestión"],"Devoir PSM":["PSM assignment","Trabajo de PSM"],
+"Lire le chapitre 4":["Read chapter 4","Leer el capítulo 4"],"Appel avec le groupe":["Call with the group","Llamada con el grupo"],"Courses":["Groceries","Compras"],"Répondre au groupe WhatsApp":["Reply to the WhatsApp group","Responder al grupo de WhatsApp"],
+"Préparer l'oral d'anglais":["Prepare the English oral","Preparar el oral de inglés"],"Vocabulaire d'anglais":["English vocabulary","Vocabulario de inglés"],"Projet de groupe":["Group project","Proyecto de grupo"],"Perso":["Personal","Personal"],
+"Une liste de 20 mots, à voix haute.":["A list of 20 words, out loud.","Una lista de 20 palabras, en voz alta."],"Chapitres 1 à 3":["Chapters 1 to 3","Capítulos 1 a 3"],"Exercices type examen":["Exam-style exercises","Ejercicios tipo examen"],
+"Relire la consigne":["Reread the brief","Releer el enunciado"],"Rédiger l'analyse":["Write the analysis","Redactar el análisis"],"Mise en page et envoi":["Layout and submit","Maquetación y entrega"],
+"Envoyer au groupe avant 18 h.":["Send to the group before 6 pm.","Enviar al grupo antes de las 18 h."],"Partie analyse concurrentielle + persona.":["Competitor analysis + persona section.","Parte de análisis de la competencia + persona."],
+};
+const SAMPLE=["Slides du projet de groupe","Réviser l'examen de Gestión","Devoir PSM","Lire le chapitre 4","Appel avec le groupe","Répondre au groupe WhatsApp","Préparer l'oral d'anglais","Vocabulaire d'anglais","Cours de marketing","Dîner entre amis","Projet de groupe"];
+const day=w=>({"aujourd'hui":D["aujourd'hui"][E],"demain":D["demain"][E]})[w]||w;
+const pl=(n,a,b)=>+n>1?b:a;
+// [regex, en, es] — replacement string or function(...groups)
+const R=[
+[/^Bonjour( .+)?$/,(m,n)=>(['Hello','Hola'][E])+(n||'')],[/^Bonsoir( .+)?$/,(m,n)=>(['Good evening','Buenas tardes'][E])+(n||'')],
+[/Jusqu'à (\d\d:\d\d)/,["Until $1","Hasta las $1"]],[/ · encore (.+)$/,[" · $1 left"," · quedan $1"]],
+[/ · ensuite « (.+?) » à (\d\d:\d\d)/,[" · then “$1” at $2"," · luego «$1» a las $2"]],[/^À (\d\d:\d\d) · dans (.+)$/,["At $1 · in $2","A las $1 · en $2"]],
+[/^(\d+) tâches? à replacer$/,(m,n)=>[`${n} ${pl(n,'task','tasks')} to reschedule`,`${n} ${pl(n,'tarea','tareas')} por recolocar`][E]],
+[/^(\d+) créneaux? passés? sans être cochés?$/,(m,n)=>[`${n} past ${pl(n,'slot','slots')} not checked off`,`${n} ${pl(n,'bloque pasado','bloques pasados')} sin marcar`][E]],
+[/Je replace la suite à partir de maintenant \?/,["Shall I reschedule the rest from now?","¿Recoloco el resto a partir de ahora?"]],
+[/^Terminé · (\d+)$/,["Done · $1","Hecho · $1"]],[/^Recalculé à partir de (\d\d:\d\d)$/,["Recalculated from $1","Recalculado desde las $1"]],
+[/^Recalculer depuis (\d\d:\d\d)$/,["Recalculate from $1","Recalcular desde las $1"]],[/^Manquée\. Recalculé à partir de (.+)$/,["Missed. Recalculated from $1","Saltada. Recalculado desde las $1"]],
+[/^Pause · (.+)$/,["Break · $1","Pausa · $1"]],[/^Temps libre · (.+)$/,["Free time · $1","Tiempo libre · $1"]],
+[/(\d[\d h]*(?: min)?) sur (\d[\d h]*(?: min)?)/,["$1 of $2","$1 de $2"]],[/(\d+)\/(\d+) étapes/,["$1/$2 steps","$1/$2 pasos"]],
+[/^(.+) de travail · (.+) libre$/,["$1 of work · $2 free","$1 de trabajo · $2 libre"]],[/^(.+) en moyenne$/,["$1 on average","$1 de media"]],[/^(.+) : (.+) de travail$/,["$1: $2 of work","$1: $2 de trabajo"]],
+[/ne sera pas fini pour (.+?) : il manquera (.+?)\. Augmente sa priorité ou libère du temps\./,(m,d,r)=>[`won't be finished by ${day(d)}: ${r} short. Raise its priority or free up some time.`,`no estará terminada para ${day(d)}: faltarán ${r}. Sube su prioridad o libera tiempo.`][E]],
+[/Uniquement aujourd'hui\./,["Today only.","Solo hoy."]],[/Uniquement le (.+?)\./,["Only on $1.","Solo el $1."]],[/Revient automatiquement les jours choisis\./,["Comes back automatically on the chosen days.","Vuelve automáticamente los días elegidos."]],
+[/Cours, sport, repas : DayFlow place tes tâches autour\./,["Classes, sport, meals: DayFlow fits your tasks around them.","Clases, deporte, comidas: DayFlow coloca tus tareas alrededor."]],
+[/^Bloc de (.+) · prévu à (\d\d:\d\d)$/,["$1 block · planned at $2","Bloque de $1 · previsto a las $2"]],
+[/^Nouvelle matière : (.+)$/,["New subject: $1","Nueva asignatura: $1"]],[/^Routine ajoutée · (.+)$/,["Routine added · $1","Rutina añadida · $1"]],
+[/^Ajoutée pour (.+?)(?: à (\d\d:\d\d))?$/,(m,w,t)=>[`Added for ${day(w)}${t?' at '+t:''}`,`Añadida para ${day(w)}${t?' a las '+t:''}`][E]],
+[/^« (.+) » faite( · la suite avance)?$/,(m,n,s)=>[`“${n}” done${s?' · the rest moves up':''}`,`«${n}» hecha${s?' · el resto se adelanta':''}`][E]],
+[/^« (.+) » terminée$/,["“$1” finished","«$1» terminada"]],[/^« (.+) » rouverte$/,["“$1” reopened","«$1» reabierta"]],
+[/^(\d+) plans? importés?$/,(m,n)=>[`${n} ${pl(n,'plan','plans')} imported`,`${n} ${pl(n,'plan importado','planes importados')}`][E]],
+[/^(\d+) créneaux? cochés?$/,(m,n)=>[`${n} ${pl(n,'slot','slots')} checked off`,`${n} ${pl(n,'bloque marcado','bloques marcados')}`][E]],
+[/^Dans 5 min : (.+)$/,["In 5 min: $1","En 5 min: $1"]],[/^C'est l'heure : (.+)$/,["Time for: $1","Es la hora: $1"]],
+[/, de (\d\d:\d\d) à (\d\d:\d\d)$/,[", from $1 to $2",", de $1 a $2"]],[/^Marquer (.+) comme fait$/,["Mark $1 as done","Marcar $1 como hecha"]],
+[/^Décocher (.+)$/,["Uncheck $1","Desmarcar $1"]],[/^Cocher (.+)$/,["Check $1","Marcar $1"]],[/^Terminer (.+)$/,["Finish $1","Terminar $1"]],[/^Rouvrir (.+)$/,["Reopen $1","Reabrir $1"]],
+[/^Pour (.+)$/,(m,w)=>[`Due ${day(w)}`,`Para ${day(w)}`][E]],
+[/^Aujourd'hui (?=à )/,["Today ","Hoy "]],[/^Demain (?=à )/,["Tomorrow ","Mañana "]],
+[/(^|· )Pour aujourd'hui/,["$1Due today","$1Para hoy"]],[/(^|· )Pour demain/,["$1Due tomorrow","$1Para mañana"]],[/(^|· )Cette semaine/,["$1This week","$1Esta semana"]],[/(^|· )En retard/,["$1Overdue","$1Atrasada"]],
+[/(^|[ ·]|\. )à (\d\d:\d\d)/g,["$1at $2","$1a las $2"]],[/ · mon planning DayFlow/,[" · my DayFlow schedule"," · mi planificación DayFlow"]],
+[/^(\d+) tâches?$/,(m,n)=>[`${n} ${pl(n,'task','tasks')}`,`${n} ${pl(n,'tarea','tareas')}`][E]],
+[/^Erreur : (.+)$/,["Error: $1","Error: $1"]],
+];
+const Rs=R.map(([re,v])=>[re,typeof v==='function'?v:v[E]]);
+const SR=SAMPLE.map(s=>[new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),D[s][E]]);
+function tr(s){
+  if(s==null)return s;const str=String(s),t=str.trim();if(!t)return str;
+  const lead=str.slice(0,str.indexOf(t[0])),trail=str.slice(str.lastIndexOf(t[t.length-1])+1);
+  if(D[t])return lead+D[t][E]+trail;
+  let o=t;for(const[re,v]of Rs)o=o.replace(re,v);
+  for(const[re,v]of SR)o=o.replace(re,v);
+  return lead+o+trail;
+}
+const ATTR=['placeholder','aria-label','title'];
+const done=new WeakMap();
+function node(n){
+  if(n.nodeType===3){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE'||p.nodeName==='TEXTAREA')return;const v=n.nodeValue;if(done.get(n)===v)return;const t=p.id==='tBtn'&&v.trim()==='Annuler'?['Undo','Deshacer'][E]:tr(v);if(t!==v)n.nodeValue=t;done.set(n,n.nodeValue);return}
+  if(n.nodeType!==1)return;
+  for(const a of ATTR){const v=n.getAttribute(a);if(v){const t=tr(v);if(t!==v)n.setAttribute(a,t)}}
+  if(n.nodeName==='INPUT'&&n.dataset.trv==null&&(n.type==='button'||n.type==='submit')){n.value=tr(n.value)}
+  for(const c of n.childNodes)node(c);
+}
+let on=false;
+return{tr,start(){if(on)return;on=true;node(document.body);document.title=tr(document.title);
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')node(m.target);else if(m.type==='attributes')node(m.target);else m.addedNodes.forEach(node)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTR});}};
+})();
+const tr=I18N.tr;
 // Supabase project (the publishable key is public by design; security comes from the tables' row-level rules)
 const SB_URL='https://hejpijsacxkmdphvbwzn.supabase.co';
 const SB_KEY='sb_publishable_FlEntPYgU_Qq2rgX4WUg0g__dDuMfJS';
@@ -479,7 +672,9 @@ const uniq=a=>[...new Set(a)].sort();
 const COL={red:'#ff3b30',orange:'#ff9500',yellow:'#ffcc00',green:'#34c759',teal:'#30b0c7',blue:'#007aff',indigo:'#5856d6',purple:'#af52de',pink:'#ff2d55',brown:'#a2845e'};
 const COLN={red:'Rouge',orange:'Orange',yellow:'Jaune',green:'Vert',teal:'Turquoise',blue:'Bleu',indigo:'Indigo',purple:'Violet',pink:'Rose',brown:'Marron'};
 
-const sample=()=>{const w=new Date().getDay(),H={},HC={};
+const sample=()=>{const x=sample0();if(LANG==='fr')return x;const t=v=>typeof v==='string'&&v?tr(v):v;
+  x.cats.forEach(c=>c.n=t(c.n));x.events.forEach(e=>e.n=t(e.n));x.tasks.forEach(k=>{k.n=t(k.n);k.note=t(k.note);(k.sub||[]).forEach(u=>u.n=t(u.n))});return x};
+const sample0=()=>{const w=new Date().getDay(),H={},HC={};
   [[150,{11:60,12:60,13:30}],[95,{11:45,14:50}],[210,{12:120,13:60,11:30}],[0,{}],[180,{11:90,13:60,14:30}],[120,{12:75,11:45}]].forEach(([m,c],i)=>{const k=dayOff(i-6);H[k]=m;HC[k]=c});
   return{v:6,name:'',ts:0,day:ymd(new Date()),onb:true,view:'day',focus:2,peak:'am',rem:false,start:'08:30',end:'23:00',from:null,seq:40,
   cats:[{id:11,n:'Marketing',c:'orange'},{id:12,n:'Gestión',c:'green'},{id:13,n:'Projet de groupe',c:'blue'},{id:14,n:'Perso',c:'purple'}],
@@ -492,7 +687,8 @@ const sample=()=>{const w=new Date().getDay(),H={},HC={};
     {id:8,n:'Répondre au groupe WhatsApp',d:15,left:15,p:1,dl:99,e:'easy',cat:null,note:'',sub:[]},
     {id:9,n:'Courses',d:30,left:30,p:2,dl:1,e:'easy',cat:14,note:'',sub:[]},
     {id:10,n:'Lire le chapitre 4',d:45,left:45,p:1,dl:5,e:'easy',cat:11,note:'',sub:[]},
-    {id:16,n:'Préparer l\'oral d\'anglais',d:90,left:90,p:2,dl:5,e:'hard',cat:null,note:'',sub:[],from:dayOff(2)}],
+    {id:16,n:'Préparer l\'oral d\'anglais',d:90,left:90,p:2,dl:5,e:'hard',cat:null,note:'',sub:[],from:dayOff(2)},
+    {id:17,n:'Vocabulaire d\'anglais',d:15,left:15,p:2,dl:0,e:'easy',cat:null,note:'Une liste de 20 mots, à voix haute.',sub:[],rep:[0,1,2,3,4,5,6]}],
   done:[],hist:H,histCat:HC}};
 const blank=()=>({v:6,name:'',ts:0,day:ymd(new Date()),onb:true,view:'day',focus:2,peak:'am',rem:false,start:'08:00',end:'22:00',from:null,seq:1,cats:[],events:[],tasks:[],done:[],hist:{},histCat:{}});
 function norm(s){
@@ -500,7 +696,7 @@ function norm(s){
   s.hist=s.hist||{};s.histCat=s.histCat||{};s.cats=s.cats||[];s.peak=s.peak||'am';s.ts=s.ts||0;s.rem=!!s.rem;s.view=s.view==='week'?'week':'day';s.done=s.done||[];
   s.events=(s.events||[]).map(e=>({...e,days:Array.isArray(e.days)?e.days:(e.date?[]:[0,1,2,3,4,5,6]),cat:e.cat??null}));
   const tmr=dayOff(1);
-  s.tasks=(s.tasks||[]).map(t=>{const x={note:'',sub:[],cat:null,at:null,from:null,...t};if(x.tm)x.from=tmr;delete x.tm;return x});
+  s.tasks=(s.tasks||[]).map(t=>{const x={note:'',sub:[],cat:null,at:null,from:null,rep:null,...t};if(!Array.isArray(x.rep)||!x.rep.length)x.rep=null;if(x.tm)x.from=tmr;delete x.tm;return x});
   return s;
 }
 let st=null,fresh=false;
@@ -525,12 +721,15 @@ const inPeak=m=>st.peak==='am'?m<720:st.peak==='pm'?m>=720&&m<1020:m>=1020;
 const catOf=id=>id==null?null:st.cats.find(c=>c.id==id)||null;
 const colOf=id=>{const c=catOf(id);return c?COL[c.c]||COL.blue:null};
 const cd=id=>{const c=colOf(id);return c?`<span class="cd" style="background:${c}"></span>`:''};
-const DOW_ORDER=[1,2,3,4,5,6,0],DOW_S=['dim','lun','mar','mer','jeu','ven','sam'],DOW_1=['D','L','M','M','J','V','S'];
+const DOW_ORDER=[1,2,3,4,5,6,0],DOW_S=T3(['dim','lun','mar','mer','jeu','ven','sam'],['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],['dom','lun','mar','mié','jue','vie','sáb']),DOW_1=T3(['D','L','M','M','J','V','S'],['S','M','T','W','T','F','S'],['D','L','M','X','J','V','S']);
 const repOf=days=>!days||!days.length?'once':days.length===7?'daily':days.join()==='1,2,3,4,5'?'wk':'custom';
-const fmtDate=k=>dateOf(k).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const fmtDate=k=>dateOf(k).toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'});
 const repLabel=e=>{const r=repOf(e.days);return r==='once'?(e.date===st.day?'Aujourd\'hui seulement':cap1(fmtDate(e.date))):r==='daily'?'Tous les jours':r==='wk'?'Du lundi au vendredi':cap1(DOW_ORDER.filter(d=>e.days.includes(d)).map(d=>DOW_S[d]).join(', '))};
 const eventsOn=key=>{const w=dateOf(key).getDay();return st.events.filter(e=>e.days.length?e.days.includes(w):e.date===key)};
 const eligible=(t,key)=>!t.from||t.from<=key;
+// recurring tasks: next day (offset from today, inclusive) whose weekday is in days
+const nextOcc=(days,k0=0)=>{for(let k=k0;k<k0+7;k++){const key=dayOff(k);if(days.includes(dateOf(key).getDay()))return{k,key}}return{k:k0,key:dayOff(k0)}};
+const repTxt=days=>{const r=repOf(days);return r==='daily'?T3('Chaque jour','Every day','Cada día'):r==='wk'?T3('Du lundi au vendredi','Monday to Friday','De lunes a viernes'):T3('Chaque ','Every ','Cada ')+DOW_ORDER.filter(d=>days.includes(d)).map(d=>DOW_S[d]).join(', ')};
 const ic={check:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',chev:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',plus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',user:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.2 7.5-5.2s6.2 1.6 7.5 5.2"/></svg>',re:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',star:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/></svg>',list:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>',gauge:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/></svg>',route:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17c6 0 2-10 8-10"/></svg>'};
 
 // New calendar day: archive today's work, carry unfinished tasks over, deadlines get closer, past one-off plans go.
@@ -538,7 +737,7 @@ function rollover(){
   const today=ymd(new Date());if(st.day===today)return false;
   if(st.day&&st.done.length){st.hist[st.day]=st.done.reduce((s,d)=>s+d.b-d.a,0);const c={};st.done.forEach(d=>{const k=d.cat??'';c[k]=(c[k]||0)+d.b-d.a});st.histCat[st.day]=c}
   const days=st.day?Math.min(14,Math.max(1,Math.round((dateOf(today)-dateOf(st.day))/864e5))):1;
-  st.tasks=st.tasks.filter(t=>t.left>0).map(t=>{let dl=t.dl,late=!!t.late;for(let i=0;i<days;i++){if(dl==0)late=true;else if(dl<99)dl=dl<=1?0:dl-1}const at=t.from&&t.from<today?null:t.at;return{...t,dl,late,at}});
+  st.tasks=st.tasks.filter(t=>t.left>0||t.rep).map(t=>{if(t.rep){const o=nextOcc(t.rep);return{...t,left:t.d,late:false,dl:o.k,from:o.key,sub:t.sub.map(x=>({...x,ok:false}))}}let dl=t.dl,late=!!t.late;for(let i=0;i<days;i++){if(dl==0)late=true;else if(dl<99)dl=dl<=1?0:dl-1}const at=t.from&&t.from<today?null:t.at;return{...t,dl,late,at}});
   st.events=st.events.filter(e=>e.days.length||!e.date||e.date>=today);
   st.done=[];st.from=null;st.day=today;
   for(const o of [st.hist,st.histCat]){const ks=Object.keys(o).sort();ks.slice(0,Math.max(0,ks.length-14)).forEach(k=>delete o[k])}
@@ -546,9 +745,9 @@ function rollover(){
 }
 
 // Core planner for one day. pool = [{t, r}] (remaining minutes), shared across days for the week projection.
-function schedule(key,k,evs,pool,F,S,E){
+function schedule(key,k,evs,pool,F,S,E,extra=[]){
   const f=st.focus,{c:chunk,b:brk}=CH[f];
-  const busy=evs.map(x=>[toM(x.s),toM(x.e)]).filter(x=>x[1]>x[0]),blocks=[],pinned=new Set();
+  const busy=[...evs.map(x=>[toM(x.s),toM(x.e)]),...extra].filter(x=>x[1]>x[0]),blocks=[],pinned=new Set();
   for(const x of pool){const t=x.t;if(x.r>0&&t.at&&t.from===key){const a=toM(t.at);if(a>=F&&a<E){const b=Math.min(E,a+x.r);blocks.push({k:'task',a,b,t,pin:true,part:b-a<x.r,tot:x.r});busy.push([a,b]);x.r-=b-a;pinned.add(x)}}}
   busy.sort((p,q)=>p[0]-q[0]);
   const gaps=[];let cur=F;
@@ -556,7 +755,7 @@ function schedule(key,k,evs,pool,F,S,E){
   if(cur<E)gaps.push([cur,E]);
   const base=t=>{const dl=t.dl>=99?99:t.dl-k,late=t.late||dl<0;return t.p*10+(late?40:dl==0?30:dl==1?15:dl<=5?5:0)+(t.e==='hard'?(f==3?8:f==1?-8:0):(f==1?6:0))};
   const fit=(x,m,c)=>base(x.t)+(x.t.e==='hard'?(inPeak(m)?12:-6):(inPeak(m)?-3:3))+(x===c?6:0);
-  const ok=x=>x.r>0&&!pinned.has(x)&&eligible(x.t,key);
+  const ok=x=>x.r>0&&!pinned.has(x)&&eligible(x.t,key)&&!(x.t.rep&&(x.t.from||st.day)!==key);
   for(const[g0,g1]of gaps){
     let p=g0,c=null;
     while(g1-p>=15){
@@ -579,19 +778,22 @@ const byTime=(x,y)=>x.a-y.a||(RANK[x.k]??2)-(RANK[y.k]??2);
 const bounds=()=>{const S=toM(st.start),E=toM(st.end);return{S,E,F:st.from==null?S:Math.min(E,Math.max(S,st.from))}};
 function plan(){
   const key=st.day,{S,E,F}=bounds(),evs=eventsOn(key),pool=st.tasks.filter(t=>t.left>0).map(t=>({t,r:t.left}));
-  const blocks=schedule(key,0,evs,pool,F,S,E);
+  const blocks=schedule(key,0,evs,pool,F,S,E,st.done.map(d=>[d.a,d.b]));
   const items=[...pastItems(),...fixedItems(evs),...blocks].sort(byTime);
   return{items,left:pool.filter(x=>x.r>0&&eligible(x.t,key)),F,S,E,blocks};
 }
 function week(){
   const{S,E,F:F0}=bounds(),pool=st.tasks.filter(t=>t.left>0).map(t=>({t,r:t.left})),days=[],warned=new Set();
   for(let k=0;k<7;k++){
-    const key=dayOff(k),evs=eventsOn(key),blocks=schedule(key,k,evs,pool,k?S:F0,S,E),fixed=fixedItems(evs),past=k?[]:pastItems();
+    const key=dayOff(k),w=dateOf(key).getDay();
+    // future occurrences of recurring tasks join the projection on their own day
+    if(k)for(const t of st.tasks)if(t.rep&&t.rep.includes(w)&&key>(t.from||st.day))pool.push({t:{...t,from:key,dl:k,late:false,at:t.at,v:1},r:t.d});
+    const evs=eventsOn(key),blocks=schedule(key,k,evs,pool,k?S:F0,S,E,k?[]:st.done.map(d=>[d.a,d.b])),fixed=fixedItems(evs),past=k?[]:pastItems();
     const tasks=blocks.filter(b=>b.k==='task'),sum=a=>a.reduce((s,b)=>s+b.b-b.a,0);
-    const late=[];for(const x of pool){const t=x.t;if(x.r>0&&eligible(t,key)&&t.dl<99&&!t.late&&t.dl-k===0&&!warned.has(t.id)){warned.add(t.id);late.push({t,r:x.r})}}
+    const late=[];for(const x of pool){const t=x.t;if(x.r>0&&!t.v&&eligible(t,key)&&t.dl<99&&!t.late&&t.dl-k===0&&!warned.has(t.id)){warned.add(t.id);late.push({t,r:x.r})}}
     days.push({key,k,items:[...past,...fixed,...tasks].sort(byTime),work:sum(tasks)+sum(past),fixM:sum(fixed),free:sum(blocks.filter(b=>b.k==='free')),late});
   }
-  return{days,beyond:pool.filter(x=>x.r>0)};
+  return{days,beyond:pool.filter(x=>x.r>0&&!x.t.v)};
 }
 
 
@@ -614,7 +816,7 @@ Object.assign(ic,{
 const batt=n=>`<svg width="30" height="18" viewBox="0 0 30 18" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1.5" width="25" height="15" rx="4"/><path d="M28.5 7v4" stroke-linecap="round"/>${[0,1,2].map(i=>`<rect x="${4.5+i*7}" y="5" width="5" height="8" rx="1.5" fill="currentColor" stroke="none" opacity="${i<n?1:.18}"/>`).join('')}</svg>`;
 const period=()=>{const h=new Date().getHours();return h>=5&&h<11?'morning':h>=11&&h<17?'day':h>=17&&h<21?'evening':'night'};
 const hello=()=>{const h=new Date().getHours();return(h>=5&&h<18?'Bonjour':'Bonsoir')+(st.name?' '+st.name:'')};
-const todayLabel=()=>cap1(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}));
+const todayLabel=()=>cap1(new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}));
 const isOpen=t=>eligible(t,st.day)&&t.left>0;
 const sumD=a=>a.reduce((s,b)=>s+b.b-b.a,0);
 const cvar=id=>colOf(id)||'var(--blue)';
@@ -634,19 +836,21 @@ function donut(m){
 }
 
 function itemHtml(it,k){
+  const old=k===0&&it.b<=nowM()&&(it.k==='task'||it.k==='fixed')?' old':'';
   const t0=`<div class="tcol"><b>${toT(it.a)}</b><span>${toT(it.b)}</span></div>`;
-  if(it.k==='fixed')return`<div class="trow">${t0}<div class="fx" style="--c:${colOf(it.cat)||'var(--indigo)'}"><b>${esc(it.n)}</b><span>${dur(it.b-it.a)}</span></div></div>`;
+  if(it.k==='fixed')return`<div class="trow${old}">${t0}<div class="fx" style="--c:${colOf(it.cat)||'var(--indigo)'}"><b>${esc(it.n)}</b><span>${dur(it.b-it.a)}</span></div></div>`;
   if(it.k==='brk')return`<div class="trow sm"><div class="tcol"><span>${toT(it.a)}</span></div><div class="bk">Pause · ${dur(it.b-it.a)}</div></div>`;
   if(it.k==='free')return`<div class="trow sm"><div class="tcol"><span>${toT(it.a)}</span></div><div class="bk free">Temps libre · ${dur(it.b-it.a)}</div></div>`;
-  const t=it.t,dt=dueTxt(t),ns=t.sub.length,nok=t.sub.filter(s=>s.ok).length,cat=catOf(t.cat);
+  const t=it.t,dt=t.rep?'':dueTxt(t),ns=t.sub.length,nok=t.sub.filter(s=>s.ok).length,cat=catOf(t.cat);
   const meta=[];
   if(cat)meta.push(`<span class="mc c">${esc(cat.n)}</span>`);
   meta.push(`<span class="mc">${dur(it.b-it.a)}${it.part?' sur '+dur(it.tot):''}</span>`);
   if(it.pin)meta.push(`<span class="mc">${ic.pin}Heure fixe</span>`);
   if(dt)meta.push(`<span class="mc${t.late||t.dl==0?' red':''}">${dt}</span>`);
-  if(t.e==='hard')meta.push('<span class="mc">Profond</span>');
   if(ns)meta.push(`<span class="mc">${nok}/${ns} étapes</span>`);
-  return`<div class="trow">${t0}<div class="tc" style="--c:${cvar(t.cat)}"><div class="swbg" aria-hidden="true"><span>${ic.check} Fait</span><span>Manqué ${ic.re}</span></div><div class="tci" data-id="${t.id}" data-a="${it.a}" data-b="${it.b}" data-day="${k}" role="button" tabindex="0" aria-label="${esc(t.n)}, de ${toT(it.a)} à ${toT(it.b)}"><div class="tcx"><p class="ttl">${priH(t.p)}${esc(t.n)}</p><div class="meta">${meta.join('')}</div></div>${k===0?`<button class="ck" data-done="${t.id}" data-a="${it.a}" data-b="${it.b}" aria-label="Marquer ${esc(t.n)} comme fait"><i></i></button>`:''}</div></div></div>`;
+  if(t.rep)meta.push(`<span class="mc">${ic.re}${repTxt(t.rep)}</span>`);
+  const fut=k===0&&it.a>nowM();
+  return`<div class="trow${old}">${t0}<div class="tc" style="--c:${cvar(t.cat)}"><div class="swbg" aria-hidden="true"><span>${ic.check} Fait</span><span>${fut?'Demain '+ic.moon.replace('width="20" height="20"','width="13" height="13"'):'Manqué '+ic.re}</span></div><div class="tci" data-id="${t.id}" data-a="${it.a}" data-b="${it.b}" data-day="${k}"${fut?' data-fut="1"':''} role="button" tabindex="0" aria-label="${esc(t.n)}, de ${toT(it.a)} à ${toT(it.b)}"><div class="tcx"><p class="ttl">${priH(t.p)}${esc(t.n)}</p><div class="meta">${meta.join('&nbsp;<i>·</i> ')}</div></div>${k===0?`<button class="ck" data-done="${t.id}" data-a="${it.a}" data-b="${it.b}" aria-label="Marquer ${esc(t.n)} comme fait"><i></i></button>`:''}</div></div></div>`;
 }
 const nowRow=n=>`<div class="nowl" aria-label="Maintenant"><b>${toT(n)}</b><i></i></div>`;
 
@@ -669,6 +873,9 @@ function renderToday(P,W){
   $('cap').textContent=CAP[st.focus];
   // timeline
   const past=items.filter(i=>i.k==='past');let html='';
+  const over=P.blocks.filter(b=>b.k==='task'&&b.b<=n);
+  if(over.length&&n<E){const names=[...new Set(over.map(b=>b.t.n))];
+    html+=`<div class="catch" role="status"><p>${ic.warn.replace('width="20" height="20"','width="18" height="18"')}<span><b>${over.length} créneau${over.length>1?'x':''} passé${over.length>1?'s':''} sans être coché${over.length>1?'s':''}</b> · ${esc(names.slice(0,2).join(', '))}${names.length>2?'…':'.'} Je replace la suite à partir de maintenant ?</span></p><div class="cr"><button data-catch="re">Recalculer depuis ${toT(n)}</button><button class="g" data-catch="ok">C'était fait</button></div></div>`}
   if(past.length)html+=`<button class="donebar" data-tdone="1" aria-expanded="${ui.showDone}">${ic.done}Terminé · ${past.length}<span class="chev${ui.showDone?' up':''}">${ic.chev2}</span></button>`+(ui.showDone?`<div class="donelist">${past.map(i=>`<div class="dl"><span>${toT(i.a)}</span><span>${cd(i.cat)}${esc(i.n)}</span><span>${dur(i.b-i.a)}</span></div>`).join('')}</div>`:'');
   let nowDone=!(n>=S&&n<=E),rr=st.from==null,any=false;
   for(const it of items){if(it.k==='past')continue;any=true;
@@ -683,29 +890,30 @@ function renderToday(P,W){
   const tm=W.days[1];
   $('tmrList').innerHTML=tm.items.slice(0,5).map(i=>`<div class="li"><span class="nm">${i.k==='task'?cd(i.t.cat)+esc(i.t.n):`<span class="cd" style="background:${colOf(i.cat)||'var(--indigo)'};border-radius:3px;width:4px;height:14px"></span>`+esc(i.n)}</span><span class="val">${toT(i.a)}</span></div>`).join('')+(tm.items.length>5?`<div class="li"><span class="nm" style="color:var(--sec)">+ ${tm.items.length-5} autres</span></div>`:'')||'<div class="empty sm">Rien de prévu pour l\'instant.</div>';
   const span=Math.max(1,E-S),mx=Math.max(...W.days.map(d=>d.work),60);
-  $('miniWeek').innerHTML=W.days.map((d,i)=>`<button data-tab="week" data-wdgo="${i}" aria-label="${cap1(dateOf(d.key).toLocaleDateString('fr-FR',{weekday:'long'}))} : ${dur(d.work)} de travail">${d.late.length?'<i class="wd2"></i>':''}<span class="mb" style="height:${Math.max(6,Math.round(d.work/Math.max(mx,span*.5)*70))}px"></span><span>${DOW_1[dateOf(d.key).getDay()]}</span></button>`).join('');
+  $('miniWeek').innerHTML=W.days.map((d,i)=>`<button data-tab="week" data-wdgo="${i}" aria-label="${cap1(dateOf(d.key).toLocaleDateString(LOC,{weekday:'long'}))} : ${dur(d.work)} de travail">${d.late.length?'<i class="wd2"></i>':''}<span class="mb" style="height:${Math.max(6,Math.round(d.work/Math.max(mx,span*.5)*70))}px"></span><span>${DOW_1[dateOf(d.key).getDay()]}</span></button>`).join('');
 }
 
 function renderWeek(W){
   const{S,E}=bounds(),span=Math.max(1,E-S);
   if(ui.wd<0||ui.wd>6)ui.wd=0;
-  const fd=(k,o)=>dateOf(k).toLocaleDateString('fr-FR',o);
+  const fd=(k,o)=>dateOf(k).toLocaleDateString(LOC,o);
   $('wkRange').textContent=`${fd(W.days[0].key,{day:'numeric',month:'long'})} – ${fd(W.days[6].key,{day:'numeric',month:'long'})}`;
-  $('strip').innerHTML=W.days.map((d,i)=>{const dt=dateOf(d.key);return`<button class="dbtn" data-wd="${i}" aria-pressed="${ui.wd===i}" aria-label="${cap1(dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}))}">${d.late.length?'<i class="wdot"></i>':''}<small>${i===0?'Auj.':cap1(DOW_S[dt.getDay()])}</small><b>${dt.getDate()}</b><span class="load"><i style="width:${Math.min(100,Math.round(d.work/span*100))}%"></i></span></button>`}).join('');
+  $('strip').innerHTML=W.days.map((d,i)=>{const dt=dateOf(d.key);return`<button class="dbtn" data-wd="${i}" aria-pressed="${ui.wd===i}" aria-label="${cap1(dt.toLocaleDateString(LOC,{weekday:'long',day:'numeric'}))}">${d.late.length?'<i class="wdot"></i>':''}<small>${i===0?'Auj.':cap1(DOW_S[dt.getDay()])}</small><b>${dt.getDate()}</b><span class="load"><i style="width:${Math.min(100,Math.round(d.work/span*100))}%"></i></span></button>`}).join('');
   const warns=W.days.flatMap(d=>d.late.map(x=>({...x,key:d.key})));
   $('wkWarn').innerHTML=warns.map(x=>`<div class="wcard">${ic.warn}<span><b>« ${esc(x.t.n)} »</b> ne sera pas fini pour ${x.key===st.day?'aujourd\'hui':fd(x.key,{weekday:'long'})} : il manquera ${dur(x.r)}. Augmente sa priorité ou libère du temps.</span></div>`).join('');
-  const d=W.days[ui.wd],dt=dateOf(d.key),name=d.k===0?'Aujourd\'hui':d.k===1?'Demain':cap1(dt.toLocaleDateString('fr-FR',{weekday:'long'}));
+  const d=W.days[ui.wd],dt=dateOf(d.key),name=d.k===0?'Aujourd\'hui':d.k===1?'Demain':cap1(dt.toLocaleDateString(LOC,{weekday:'long'}));
   const pf=Math.min(100,d.fixM/span*100),pw=Math.min(100-pf,d.work/span*100);
   const rows=d.items.map(i=>{
     const nm=i.k==='task'?`<button class="wn" data-blk="${i.t.id}" data-a="${i.a}" data-b="${i.b}" data-day="${d.k}">${cd(i.t.cat)}<span class="t">${priH(i.t.p)}${esc(i.t.n)}</span></button>`:i.k==='fixed'?`<span class="wn"><span class="fxb" style="background:${colOf(i.cat)||'var(--indigo)'}"></span><span class="t">${esc(i.n)}</span></span>`:`<span class="wn">${cd(i.cat)}<span class="t">${esc(i.n)}</span></span>`;
     return`<div class="wr${i.k==='past'?' past':''}"><span class="tm">${toT(i.a)}</span>${nm}<span class="val">${dur(i.b-i.a)}</span></div>`}).join('')||'<div class="empty sm">Journée libre.</div>';
-  $('wkDay').innerHTML=`<div class="card"><div class="wdh"><div><b>${name}</b> <span>${dt.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</span></div><span>${dur(d.work)} de travail · ${dur(d.free)} libre</span></div><div class="capb" aria-hidden="true"><i style="width:${pf.toFixed(1)}%;background:var(--indigo)"></i><i style="width:${pw.toFixed(1)}%;background:var(--blue)"></i></div>${rows}</div>`;
+  $('wkDay').innerHTML=`<div class="card"><div class="wdh"><div><b>${name}</b> <span>${dt.toLocaleDateString(LOC,{day:'numeric',month:'long'})}</span></div><span>${dur(d.work)} de travail · ${dur(d.free)} libre</span></div><div class="capb" aria-hidden="true"><i style="width:${pf.toFixed(1)}%;background:var(--indigo)"></i><i style="width:${pw.toFixed(1)}%;background:var(--blue)"></i></div>${rows}</div>`;
   $('wkBeyond').innerHTML=W.beyond.length?`<div class="sec"><h2 class="warn">Après cette semaine</h2><div class="card">${W.beyond.map(x=>`<div class="li"><button class="nm" data-edit="${x.t.id}">${cd(x.t.cat)}${esc(x.t.n)}</button><span class="val">${dur(x.r)}</span></div>`).join('')}</div></div>`:'';
 }
 
 function taskRow(t,done){
-  const parts=[dur(done?t.d:t.left)],dt=dueTxt(t),ns=t.sub.length;
+  const parts=[dur(done?t.d:t.left)],dt=t.rep?'':dueTxt(t),ns=t.sub.length;
   if(!done){if(t.at&&t.from)parts.push((t.from===st.day?'':cap1(fmtDate(t.from))+' ')+'à '+t.at);if(dt)parts.push(t.late||t.dl==0?`<span class="late">${dt}</span>`:dt);if(ns)parts.push(`${t.sub.filter(s=>s.ok).length}/${ns} étapes`)}
+  if(t.rep)parts.push(repTxt(t.rep));
   return`<div class="li${done?' done':''}" style="--c:${cvar(t.cat)}"><button class="ck sm${done?' on':''}" data-fin="${t.id}" aria-label="${done?'Rouvrir':'Terminer'} ${esc(t.n)}"><i></i></button><button class="nm" data-edit="${t.id}"><span class="tt">${priH(t.p)}${esc(t.n)}</span><span class="st">${parts.join(' · ')}</span></button><span class="chev">${ic.chev2}</span></div>`;
 }
 function renderTasks(){
@@ -721,7 +929,7 @@ function renderTasks(){
   }else if(ui.seg==='later'){
     const later=st.tasks.filter(t=>!eligible(t,st.day)).sort((a,b)=>a.from<b.from?-1:1),by={};
     later.forEach(t=>{(by[t.from]=by[t.from]||[]).push(t)});
-    for(const k in by)h+=`<div class="gh">${cap1(dateOf(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}<span>${dur(by[k].reduce((s,t)=>s+t.left,0))}</span></div><div class="card">${by[k].map(t=>`<div class="li"><button class="nm" data-edit="${t.id}"><span class="tt">${cd(t.cat)}${priH(t.p)}${esc(t.n)}</span><span class="st">${dur(t.left)}${t.at?' · à '+esc(t.at):''}</span></button><button class="pill" data-back="${t.id}">Aujourd'hui</button></div>`).join('')}</div>`;
+    for(const k in by)h+=`<div class="gh">${cap1(dateOf(k).toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))}<span>${dur(by[k].reduce((s,t)=>s+t.left,0))}</span></div><div class="card">${by[k].map(t=>`<div class="li"><button class="nm" data-edit="${t.id}"><span class="tt">${cd(t.cat)}${priH(t.p)}${esc(t.n)}</span><span class="st">${dur(t.left)}${t.at?' · à '+esc(t.at):''}${t.rep?' · '+repTxt(t.rep):''}</span></button><button class="pill" data-back="${t.id}">Aujourd'hui</button></div>`).join('')}</div>`;
     if(!later.length)h='<div class="card empty" style="margin-top:14px">Rien de prévu pour plus tard. Écris « demain » ou « lundi » dans le champ d\'ajout pour planifier à l\'avance.</div>';
   }else if(ui.seg==='fixed'){
     h=`<div class="card" style="margin-top:14px">${st.events.slice().sort((a,b)=>toM(a.s)-toM(b.s)).map(e=>`<div class="li"><button class="nm" data-eedit="${e.id}"><span class="tt">${cd(e.cat)}${esc(e.n)}</span><span class="st">${esc(repLabel(e))}</span></button><span class="val">${esc(e.s)}–${esc(e.e)}</span><span class="chev">${ic.chev2}</span></div>`).join('')}<button class="addrow" data-new="event">${ic.plus}Nouveau plan fixe</button><button class="addrow" id="icsBtn">${ic.cal}Importer un emploi du temps (.ics)</button></div><p class="hint">Cours, sport, repas : DayFlow place tes tâches autour. L'import accepte les fichiers .ics de ta fac ou de Google Agenda.</p>`;
@@ -774,7 +982,7 @@ function openTask(id,preset){
   begin('task');const t=st.tasks.find(x=>x.id==id),tmr=dayOff(1);
   draft=t?{...t,sub:t.sub.map(s=>({...s})),isNew:false}:{n:'',note:'',d:45,p:2,dl:5,e:'easy',cat:null,sub:[],from:null,at:null,isNew:true};
   draft.when=!draft.from||draft.from<=st.day?'today':draft.from===tmr?'tomorrow':'date';draft.date=draft.when==='date'?draft.from:dayOff(2);
-  draft.pin=!!draft.at;if(preset)Object.assign(draft,preset);drawTask();show();
+  draft.pin=!!draft.at;draft.trep=draft.rep?repOf(draft.rep):'none';draft.rdays=draft.rep?[...draft.rep]:[];if(preset)Object.assign(draft,preset);drawTask();show();
   setTimeout(()=>{const f=$('fN');if(f&&draft&&draft.isNew)f.focus()},50);
 }
 function drawTask(){
@@ -784,15 +992,17 @@ function drawTask(){
   <div class="card">${chipsH(d.cat,true)}${d.newCat?`<input class="full" id="fCat" placeholder="Nom de la nouvelle matière" maxlength="24" value="${esc(d.ncName||'')}" style="border-top:1px solid var(--sep)">${colorsH(d.ncol)}<button type="button" class="cbtn blue sm" data-ncs="1">Créer la matière</button>`:''}</div>
   <div class="card"><div class="fr"><span>Durée</span><div class="step"><button type="button" data-st="-15" aria-label="Plus court">−</button><output id="fD">${dur(d.d)}</output><button type="button" data-st="15" aria-label="Plus long">+</button></div></div>
   <div class="fr sg"><span>Priorité</span>${segH('p',[[1,'Basse'],[2,'Moyenne'],[3,'Haute']],d.p)}</div>
-  <div class="fr sg"><span>Échéance</span>${segH('dl',[[0,'Aujourd\'hui'],[1,'Demain'],[5,'Semaine'],[99,'Aucune']],d.dl)}</div>
+  ${d.trep==='none'?`<div class="fr sg"><span>Échéance</span>${segH('dl',[[0,'Aujourd\'hui'],[1,'Demain'],[5,'Semaine'],[99,'Aucune']],d.dl)}</div>`:''}
   <div class="fr sg"><span>Effort</span>${segH('e',[['easy','Léger'],['hard','Profond']],d.e)}</div></div>
-  <div class="card"><div class="fr sg"><span>Quand</span>${segH('when',[['today','Aujourd\'hui'],['tomorrow','Demain'],['date','Autre jour']],d.when)}</div>
-  ${d.when==='date'?`<label class="fr"><span>Date</span><input class="ti" id="fDate" type="date" min="${st.day}" value="${esc(d.date)}"></label>`:''}
+  <div class="card"><div class="fr sg"><span>Répéter</span>${segH('trep',[['none','Jamais'],['daily','Chaque jour'],['wk','Lun–ven'],['custom','Jours…']],d.trep)}</div>
+  ${d.trep==='custom'?`<div class="fr wide"><div class="days">${DOW_ORDER.map(w=>`<button type="button" data-tdy="${w}" aria-pressed="${d.rdays.includes(w)}" aria-label="${DOW_S[w]}">${DOW_1[w]}</button>`).join('')}</div></div>`:''}
+  ${d.trep==='none'?`<div class="fr sg"><span>Quand</span>${segH('when',[['today','Aujourd\'hui'],['tomorrow','Demain'],['date','Autre jour']],d.when)}</div>`:''}
+  ${d.trep==='none'&&d.when==='date'?`<label class="fr"><span>Date</span><input class="ti" id="fDate" type="date" min="${st.day}" value="${esc(d.date)}"></label>`:''}
   <label class="fr"><span>À une heure précise</span><input type="checkbox" class="sw" id="fPin" ${d.pin?'checked':''}></label>
   ${d.pin?`<label class="fr"><span>Heure</span><input class="ti" id="fAt" type="time" value="${esc(d.at||'17:00')}"></label>`:''}</div>
   <div class="card"><div class="lh">Étapes</div>${d.sub.map(s=>`<div class="sbi"><button type="button" class="chk" data-sbt="${s.id}" aria-label="${s.ok?'Décocher':'Cocher'} ${esc(s.n)}"><span class="ring${s.ok?' on':''}">${s.ok?ic.check:''}</span></button><span class="${s.ok?'okd':''}">${esc(s.n)}</span><button type="button" class="x" data-sbx="${s.id}" aria-label="Supprimer l'étape">×</button></div>`).join('')}
   <div class="sbi"><span style="flex:1"><input class="full" id="fSub" placeholder="Ajouter une étape" maxlength="60" style="padding-left:0;min-height:44px"></span><button type="button" class="tb" data-sba="1">Ajouter</button></div></div>
-  <p class="hint" id="fH">${d.pin?'La tâche sera bloquée à cette heure-là, les autres s\'organisent autour.':'Les tâches profondes vont dans tes blocs les plus longs, à ton meilleur moment.'}</p>
+  <p class="hint" id="fH">${d.trep!=='none'?'Une routine : elle revient chaque jour choisi, à faire dans la journée. Ce qui n\'est pas fait ne s\'accumule pas.':d.pin?'La tâche sera bloquée à cette heure-là, les autres s\'organisent autour.':'Les tâches profondes vont dans tes blocs les plus longs, à ton meilleur moment.'}</p>
   ${d.isNew?'':'<div class="card"><button class="del" data-sh="del">Supprimer la tâche</button></div>'}`;
 }
 function keepTask(){
@@ -850,7 +1060,7 @@ function openReview(){
   const doneList={};st.done.forEach(d=>{const k=d.id||d.n;doneList[k]=doneList[k]||{n:d.n,cat:d.cat,m:0};doneList[k].m+=d.b-d.a});
   const rest=st.tasks.filter(t=>eligible(t,st.day)&&t.left>0),tm=week().days[1];
   const li=(c,n,v)=>`<div class="li"><span class="nm" style="cursor:default">${cd(c)}${esc(n)}</span><span class="val">${v}</span></div>`;
-  $('sheet').innerHTML=head('Fermer','','')+`<div class="rv"><h3 id="shT">Bilan du jour</h3><p class="tsub">${cap1(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))}</p>
+  $('sheet').innerHTML=head('Fermer','','')+`<div class="rv"><h3 id="shT">Bilan du jour</h3><p class="tsub">${cap1(new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))}</p>
   <div class="kpis"><div><b>${dur(doneM)}</b><span>de travail</span></div><div><b>${fin}</b><span>${fin>1?'tâches finies':'tâche finie'}</span></div><div><b>${streak}</b><span>${streak>1?'jours d\'affilée':'jour d\'affilée'}</span></div></div>
   ${doneM?`<div class="card"><div class="mixw"><div class="lh" style="padding:0 0 8px">Par matière</div>${mixHtml(byCat).replace('margin-top:14px','margin-top:0')}</div></div>`:''}
   <div class="card"><div class="lh">Fait aujourd'hui</div>${Object.values(doneList).map(x=>li(x.cat,x.n,dur(x.m))).join('')||'<div class="empty sm">Rien coché pour l\'instant. Demain est un autre jour.</div>'}</div>
@@ -866,8 +1076,12 @@ function saveSheet(){
   if(mode==='task'){
     keepTask();const d=draft,tmr=dayOff(1);
     if(d.when==='date'&&(!d.date||d.date<st.day)){hint('Choisis une date à partir d\'aujourd\'hui.','err');return}
-    let from=d.when==='today'?st.day:d.when==='tomorrow'?tmr:d.date;const at=d.pin?(d.at||'17:00'):null;if(from===st.day&&!at)from=null;
-    const v={n,note:(d.note||'').trim(),p:d.p,e:d.e,cat:d.cat,sub:d.sub,from,at};
+    const rep=d.trep==='none'?null:d.trep==='daily'?[0,1,2,3,4,5,6]:d.trep==='wk'?[1,2,3,4,5]:uniq(d.rdays).map(Number);
+    if(rep&&!rep.length){hint('Choisis au moins un jour.','err');return}
+    let from=d.when==='today'?st.day:d.when==='tomorrow'?tmr:d.date;const at=d.pin?(d.at||'17:00'):null;
+    if(rep){const o=nextOcc(rep);from=o.key;d.dl=o.k}
+    if(from===st.day&&!at)from=null;
+    const v={n,note:(d.note||'').trim(),p:d.p,e:d.e,cat:d.cat,sub:d.sub,from,at,rep};
     act(d.isNew?'Tâche ajoutée':'Tâche modifiée',()=>{const t=st.tasks.find(x=>x.id==d.id);
       if(t){const used=t.d-t.left;Object.assign(t,v,{d:d.d,left:Math.max(0,d.d-used)});if(t.dl!==d.dl){t.dl=d.dl;t.late=false}}
       else st.tasks.push({id:++st.seq,...v,d:d.d,left:d.d,dl:d.dl})});
@@ -898,44 +1112,55 @@ function openBlock(id,a,b,k){
   const t=st.tasks.find(x=>x.id==id);if(!t)return;
   begin('block');draft={id:t.id,a,b,k};
   $('sheet').innerHTML=head('Fermer','','')+`<div class="bh" style="--c:${cvar(t.cat)}"><span class="bhs"></span><div><p class="bt" id="shT">${priH(t.p)}${esc(t.n)}</p><p class="tsub" style="text-align:left;margin-top:4px">${k?cap1(fmtDate(dayOff(k)))+' · ':''}${toT(a)}–${toT(b)} · ${dur(b-a)}${catOf(t.cat)?' · '+esc(catOf(t.cat).n):''}</p></div></div>${t.note?`<p class="tnote" style="text-align:left;margin:12px 2px 0">${esc(t.note)}</p>`:''}
-  <div class="acts">${k===0?`<button class="act blue" data-ba="focus">${ic.play}<span>Démarrer le focus</span></button><button class="act" data-ba="done">${ic.done}<span>C'est fait</span></button><button class="act" data-ba="miss">${ic.re}<span>Je l'ai manqué, recalculer</span></button><button class="act" data-ba="tmr">${ic.moon}<span>Reporter à demain</span></button>`:''}<button class="act" data-ba="edit">${ic.edit}<span>Modifier la tâche</span></button></div>`;
+  <div class="acts">${k===0?`<button class="act blue" data-ba="focus">${ic.play}<span>Démarrer le focus</span></button><button class="act" data-ba="done">${ic.done}<span>C'est fait</span></button>${a<=nowM()?`<button class="act" data-ba="miss">${ic.re}<span>Je l'ai manqué, recalculer</span></button>`:''}<button class="act" data-ba="tmr">${ic.moon}<span>Reporter à demain</span></button>`:''}<button class="act" data-ba="edit">${ic.edit}<span>Modifier la tâche</span></button></div>`;
   show();
 }
 
 // natural-language quick add: "Réviser stats 1h demain à 17h !! #Gestión pour vendredi"
 const fold=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const WDN=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-const DAYRE="(aujourd'hui|aujourdhui|ce soir|ce matin|cet apr[eè]s-?midi|apr[eè]s[- ]demain|demain|(?:ce |cette )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?|le \\d{1,2})";
+const WDN_EN=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'],WDN_ES=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+const DAYRE="(aujourd'hui|aujourdhui|ce soir|ce matin|cet apr[eè]s-?midi|apr[eè]s[- ]demain|demain|(?:ce |cette )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain)?|le \\d{1,2}|(?:the )?day after tomorrow|today|tonight|this (?:morning|afternoon|evening)|tomorrow|(?:this |next |on )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:on )?the \\d{1,2}(?:st|nd|rd|th)?|pasado ma[nñ]ana|hoy|esta (?:noche|ma[nñ]ana|tarde)|ma[nñ]ana|(?:el |este |el pr[oó]ximo )?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)(?: que viene)?|el \\d{1,2})";
 function dayWord(w){
   const f=fold(w).trim();
-  if(/^(aujourd'?hui|ce soir|ce matin|cet apres-?midi)$/.test(f))return 0;
-  if(/^apres[- ]demain$/.test(f))return 2;
-  if(f==='demain')return 1;
-  const i=WDN.indexOf(f.replace(/^(ce|cette)\s+/,'').replace(/\s+prochain$/,''));
+  if(/^(aujourd'?hui|ce soir|ce matin|cet apres-?midi|today|tonight|this (?:morning|afternoon|evening)|hoy|esta (?:noche|manana|tarde))$/.test(f))return 0;
+  if(/^(apres[- ]demain|the day after tomorrow|day after tomorrow|pasado manana)$/.test(f))return 2;
+  if(f==='demain'||f==='tomorrow'||f==='manana')return 1;
+  const wd=f.replace(/^(ce|cette|this|next|on|el|este|el proximo)\s+/,'').replace(/\s+(prochain|que viene)$/,'');
+  let i=WDN.indexOf(wd);if(i<0)i=WDN_EN.indexOf(wd);if(i<0)i=WDN_ES.indexOf(wd);
   if(i>=0){let k=(i-new Date().getDay()+7)%7;if(k===0)k=7;return k}
-  const m=/^le\s+(\d{1,2})$/.exec(f);
+  const m=/^(?:le|the|el|on the)\s+(\d{1,2})(?:st|nd|rd|th)?$/.exec(f);
   if(m){const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),d=+m[1];if(d<1||d>31)return null;let dt=new Date(n.getFullYear(),n.getMonth(),d);if(dt<t0)dt=new Date(n.getFullYear(),n.getMonth()+1,d);return Math.round((dt-t0)/864e5)}
   return null;
 }
 function parseQuick(raw){
   let s=' '+String(raw||'').replace(/’/g,"'")+' ';
-  const o={d:null,p:null,e:null,cat:null,newCat:null,fromK:null,at:null,dlK:null};
+  const o={d:null,p:null,e:null,cat:null,newCat:null,fromK:null,at:null,dlK:null,rep:null};
   const take=(re,fn)=>{const m=re.exec(s);if(m){fn(m);s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)}};
   take(/\s(!{1,3})(?=\s)/,m=>o.p=m[1].length);
   take(/\s#([\p{L}\p{N}_-]+)/u,m=>{const q=fold(m[1]);const c=st.cats.find(c=>fold(c.n).replace(/\s+/g,'').startsWith(q));if(c)o.cat=c.id;else o.newCat=m[1]});
-  take(/\s(urgente?)(?=\s)/i,()=>{o.p=3;o.dlK=0});
-  take(new RegExp('\\s(?:pour|avant)\\s'+DAYRE+'(?=\\s)','i'),m=>{const k=dayWord(m[1]);if(k!=null)o.dlK=k});
+  take(/\s(urgente?|urgent)(?=\s)/i,()=>{o.p=3;o.dlK=0});
+  take(/\s(?:tous les jours|chaque jour|quotidiennement|tous les soirs|tous les matins|chaque soir|chaque matin|every day|everyday|daily|each day|every (?:morning|evening|night)|todos los d[ií]as|cada d[ií]a|a diario|cada (?:ma[nñ]ana|noche|tarde))(?=\s)/i,()=>{o.rep=[0,1,2,3,4,5,6]});
+  take(/\s(?:en semaine|du lundi au vendredi|tous les jours de la semaine|on weekdays|every weekday|weekdays|monday to friday|entre semana|de lunes a viernes)(?=\s)/i,()=>{o.rep=[1,2,3,4,5]});
+  {const EN='monday|tuesday|wednesday|thursday|friday|saturday|sunday',ES='lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?';
+   take(new RegExp('\\s(?:every|each)\\s('+EN+')s?(?:\\s(?:and|,)\\s?('+EN+')s?)?(?=\\s)','i'),m=>{o.rep=uniq([m[1],m[2]].filter(Boolean).map(x=>WDN_EN.indexOf(x.toLowerCase()))).map(Number)});
+   take(new RegExp('\\s(?:cada|todos los)\\s('+ES+')(?:\\s(?:y|,)\\s?('+ES+'))?(?=\\s)','i'),m=>{o.rep=uniq([m[1],m[2]].filter(Boolean).map(x=>WDN_ES.indexOf(fold(x).replace(/s$/,'').replace(/^(lune|marte|miercole|jueve|vierne)$/,'$1s')))).filter(x=>x>=0).map(Number)});}
+  take(/\s(?:tous les|chaque)\s(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?(?:\s(?:et|,)\s?(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s?)?(?=\s)/i,m=>{o.rep=uniq([m[1],m[2]].filter(Boolean).map(x=>WDN.indexOf(fold(x)))).map(Number)});
+  take(new RegExp('\\s(?:pour|avant|for|by|before|due|para(?: el)?|antes del?)\\s'+DAYRE+'(?=\\s)','i'),m=>{const k=dayWord(m[1]);if(k!=null)o.dlK=k});
+  take(/\s(?:at|around|à|a las|sobre las|a|vers)?\s?(\d{1,2})(?::(\d{2}))?\s?(am|pm)(?=\s)/i,m=>{let h=+m[1]%12;if(m[3].toLowerCase()==='pm')h+=12;const mi=+(m[2]||0);if(h<24&&mi<60)o.at=pad(h)+':'+pad(mi)});
+  take(/\s(?:at|around|a las|sobre las)\s?(\d{1,2})(?:\s?(?:h|:)\s?(\d{2})?)?(?=\s)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60)o.at=pad(h)+':'+pad(mi)});
   take(/\s(?:à|a|vers)\s?(\d{1,2})\s?(?:h|:)\s?(\d{2})?(?=\s)/i,m=>{const h=+m[1],mi=+(m[2]||0);if(h<24&&mi<60)o.at=pad(h)+':'+pad(mi)});
-  take(/\s(\d{1,2})\s?h\s?(\d{2})?(?:\s?min)?(?=\s)/i,m=>{o.d=(+m[1])*60+(+(m[2]||0))});
-  if(o.d==null)take(/\s(\d{1,3})\s?(?:minutes?|mins?|mn|m)(?=\s)/i,m=>{o.d=+m[1]});
+  take(/\s(\d{1,2})\s?(?:h|hours?|hrs?|horas?)\s?(\d{2})?(?:\s?min)?(?=\s)/i,m=>{o.d=(+m[1])*60+(+(m[2]||0))});
+  if(o.d==null)take(/\s(\d{1,3})\s?(?:minutes?|mins?|mn|m|minutos?)(?=\s)/i,m=>{o.d=+m[1]});
   take(new RegExp('\\s'+DAYRE+'(?=\\s)','i'),m=>{const k=dayWord(m[1]);if(k!=null)o.fromK=k});
-  take(/\s(profond|difficile|dur|concentr[ée]e?)(?=\s)/i,()=>{o.e='hard'});
-  take(/\s(rapide|facile|vite fait)(?=\s)/i,()=>{o.e='easy'});
+  take(/\s(profond|difficile|dur|concentr[ée]e?|deep|hard|difficult|focused|profundo|dif[ií]cil|concentrad[oa])(?=\s)/i,()=>{o.e='hard'});
+  take(/\s(rapide|facile|vite fait|quick|easy|r[aá]pido|f[aá]cil)(?=\s)/i,()=>{o.e='easy'});
   const n=s.replace(/\s+/g,' ').trim();
   o.n=n?cap1(n).slice(0,60):'';
   o.d=Math.min(480,Math.max(5,o.d??45));o.p=o.p??2;o.e=o.e??(o.d>=60?'hard':'easy');
   if(o.dlK!=null&&o.fromK!=null&&o.fromK>o.dlK)o.fromK=o.dlK;
   o.dl=o.dlK!=null?o.dlK:Math.max(5,o.fromK||0);
+  if(o.rep){const x=nextOcc(o.rep,o.fromK||0);o.fromK=x.k;o.dl=x.k;o.dlK=null}
   return o;
 }
 function quickChips(o){
@@ -946,37 +1171,45 @@ function quickChips(o){
   c.push(['','Priorité basse','Priorité moyenne','Priorité haute'][o.p]);
   const cat=catOf(o.cat);if(cat)c.push(`<span class="cd" style="background:${COL[cat.c]||COL.blue}"></span>${esc(cat.n)}`);else if(o.newCat)c.push(`Nouvelle matière : ${esc(o.newCat)}`);
   c.push(o.e==='hard'?'Effort profond':'Effort léger');
+  if(o.rep)c.push(ic.re+repTxt(o.rep));
   return(o.n?`<span class="qc" style="background:var(--fill);color:var(--label)">${esc(o.n)}</span>`:'')+c.map(x=>`<span class="qc">${x}</span>`).join('');
 }
 function updChips(inId,chId){const v=$(inId)?$(inId).value:'';if($(chId))$(chId).innerHTML=v.trim()?quickChips(parseQuick(v)):''}
 function addQuick(raw){
   const o=parseQuick(raw);if(!o.n)return false;
   const when=o.fromK>0?(o.fromK===1?'demain':fmtDate(dayOff(o.fromK))):'aujourd\'hui';
-  act(`Ajoutée pour ${when}${o.at?' à '+o.at:''}`,()=>{
+  act(o.rep?`Routine ajoutée · ${repTxt(o.rep).toLowerCase()}`:`Ajoutée pour ${when}${o.at?' à '+o.at:''}`,()=>{
     let cat=o.cat;
     if(o.newCat){const used=new Set(st.cats.map(c=>c.c));cat=++st.seq;st.cats.push({id:cat,n:cap1(o.newCat).slice(0,24),c:Object.keys(COL).find(k=>!used.has(k))||'teal'})}
     const from=o.fromK>0?dayOff(o.fromK):(o.at?st.day:null);
-    st.tasks.push({id:++st.seq,n:o.n,note:'',d:o.d,left:o.d,p:o.p,dl:o.dl,e:o.e,cat,sub:[],from,at:o.at});
+    st.tasks.push({id:++st.seq,n:o.n,note:'',d:o.d,left:o.d,p:o.p,dl:o.dl,e:o.e,cat,sub:[],from,at:o.at,rep:o.rep});
   });
   return true;
 }
-const EX=['Réviser stats 1h demain !! #Gestión','Appel avec le groupe 30min à 17h','Exposé d\'anglais 2h pour vendredi !!!','Courses 20min'];
+const EX=T3(['Réviser stats 1h demain !! #Gestión','Appel avec le groupe 30min à 17h','Exposé d\'anglais 2h pour vendredi !!!','Sport 45min tous les lundis et jeudis'],['Revise stats 1h tomorrow !! #Gestión','Group call 30min at 5pm','English presentation 2h by Friday !!!','Gym 45min every Monday and Thursday'],['Repasar estadística 1h mañana !! #Gestión','Llamada con el grupo 30min a las 17h','Exposición de inglés 2h para el viernes !!!','Gimnasio 45min cada lunes y jueves']);
 function openQuick(){
   begin('quick');
   $('sheet').innerHTML=head('Annuler','Nouvelle tâche','')+`<div class="card"><input id="qsIn" class="full" placeholder="Que dois-tu faire ?" maxlength="120" autocomplete="off" enterkeyhint="done" style="font-size:19px;min-height:58px"></div><div class="qchips" id="qsChips"></div><p class="hint" id="fH"></p>
   <div class="cbtns col"><button class="cbtn blue wide" data-q="add">Ajouter</button><button class="cbtn plain wide" data-q="more">Plus d'options</button></div>
   <p class="lh" style="padding:14px 4px 0">Essaie par exemple</p><div class="ex">${EX.map(x=>`<button class="exb" data-ex="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-  <p class="hint" style="margin:14px 4px 0">Tu peux écrire une durée (45min, 1h30), un jour (demain, lundi, le 3), une heure (à 17h), une priorité (! à !!!), une matière (#Marketing) ou une échéance (pour vendredi).</p>`;
+  <p class="hint" style="margin:14px 4px 0">Tu peux écrire une durée (45min, 1h30), un jour (demain, lundi, le 3), une heure (à 17h), une priorité (! à !!!), une matière (#Marketing), une échéance (pour vendredi) ou une routine (tous les jours, chaque lundi).</p>`;
   show();setTimeout(()=>{const f=$('qsIn');if(f)f.focus()},60);
 }
-const toPreset=o=>({n:o.n,d:o.d,p:o.p,dl:o.dl,e:o.e,cat:o.cat,when:!o.fromK?'today':o.fromK===1?'tomorrow':'date',date:o.fromK>1?dayOff(o.fromK):dayOff(2),pin:!!o.at,at:o.at,newCat:!!o.newCat,ncName:o.newCat||'',ncol:'teal'});
+const toPreset=o=>({trep:o.rep?repOf(o.rep):'none',rdays:o.rep?[...o.rep]:[],n:o.n,d:o.d,p:o.p,dl:o.dl,e:o.e,cat:o.cat,when:!o.fromK?'today':o.fromK===1?'tomorrow':'date',date:o.fromK>1?dayOff(o.fromK):dayOff(2),pin:!!o.at,at:o.at,newCat:!!o.newCat,ncName:o.newCat||'',ncol:'teal'});
 
+// Done early (block still ahead, or finished mid-block): the rest of the day moves up to now.
+// Done on time or late: everything after the block keeps its place.
 function markDone(id,a,b){
-  const t=st.tasks.find(x=>x.id==id);if(!t)return;const had=st.tasks.some(isOpen);
-  act(`« ${t.n} » faite`,()=>{t.left=Math.max(0,t.left-(b-a));st.done.push({a,b,n:t.n,id:t.id,cat:t.cat});st.from=b});
+  const t=st.tasks.find(x=>x.id==id);if(!t)return;const had=st.tasks.some(isOpen),n=nowM(),len=b-a,m=Math.min(t.left,len);
+  let ra=a,rb=b,nf=b;
+  if(n<a){rb=Math.max(n,len);ra=rb-len;nf=n}
+  else if(n<b&&n-a>=10){rb=n;nf=n}
+  act(`« ${t.n} » faite`+(nf<b&&n>=toM(st.start)?' · la suite avance':''),()=>{t.left=Math.max(0,t.left-len);st.done.push({a:ra,b:rb,m,n:t.n,id:t.id,cat:t.cat});st.from=Math.max(st.from??0,nf)});
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
   if(had&&!st.tasks.some(isOpen))setTimeout(confetti,150);
 }
+function missBlock(a,b){const f=Math.max(b,nowM());act(`Manquée. Recalculé à partir de ${toT(Math.min(toM(st.end),f))}`,()=>{st.from=f})}
+function postpone(id){act('Reportée à demain',()=>{const t=st.tasks.find(x=>x.id==id);if(t){t.from=t.rep?nextOcc(t.rep,1).key:dayOff(1);if(t.rep)t.dl=nextOcc(t.rep,1).k;t.at=t.rep?t.at:null}})}
 function finishTask(id){
   const t=st.tasks.find(x=>x.id==id);if(!t)return;
   if(t.left>0){const had=st.tasks.some(isOpen),m=t.left,S=toM(st.start),E=toM(st.end),end=Math.min(E,Math.max(S+m,nowM()));
@@ -1040,6 +1273,7 @@ const alerted=new Set();
 const canPush=()=>TOP&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64u={enc:b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:s=>{const t=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4));return Uint8Array.from(t,c=>c.charCodeAt(0))}};
 function localNotify(title,body){
+  title=tr(title);body=tr(body);
   if(pushOn||!st.rem||!('Notification' in window)||Notification.permission!=='granted')return;
   const o={body,icon:'icon-192.png',badge:'icon-192.png',tag:title+body};
   try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o));else new Notification(title,o)}catch(e){}
@@ -1061,7 +1295,7 @@ function computeAlerts(){
   const W=week(),now=Date.now(),out=[];
   for(const d of W.days.slice(0,2)){const base=dateOf(d.key);base.setHours(0,0,0,0);
     for(const i of d.items){if(i.k!=='task'&&i.k!=='fixed')continue;const name=i.k==='task'?i.t.n:i.n,fire=base.getTime()+(i.a-5)*6e4;if(fire<=now+30e3)continue;
-      out.push({fire_at:new Date(fire).toISOString(),title:'Dans 5 min : '+name,body:`${toT(i.a)}–${toT(i.b)}${d.k?' · demain':''}`,tag:d.key+'-'+i.a})}}
+      out.push({fire_at:new Date(fire).toISOString(),title:tr('Dans 5 min : '+name),body:`${toT(i.a)}–${toT(i.b)}${d.k?T3(' · demain',' · tomorrow',' · mañana'):''}`,tag:d.key+'-'+i.a})}}
   return out.slice(0,100);
 }
 let alertT=null;
@@ -1099,7 +1333,7 @@ function exportICS(){
 }
 function copyPlan(){
   const lines=plan().items.filter(i=>i.k!=='free'&&i.k!=='brk').map(i=>`${toT(i.a)}–${toT(i.b)}  ${i.k==='task'?i.t.n:i.n}${i.k==='past'?' (fait)':''}`);
-  const txt=`${cap1(new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))} · mon planning DayFlow\n\n${lines.join('\n')}`;
+  const txt=`${cap1(new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))} · mon planning DayFlow\n\n${lines.join('\n')}`;
   try{navigator.clipboard.writeText(txt).then(()=>toast('Planning copié'),()=>toast('Copie impossible ici'))}catch(e){toast('Copie impossible ici')}
 }
 
@@ -1187,7 +1421,7 @@ function endSwipe(){
   swallow=true;setTimeout(()=>{swallow=false},60);s.el.style.transition='';
   const id=+s.el.dataset.id,a=+s.el.dataset.a,b=+s.el.dataset.b;
   if(s.dx>90){s.el.style.transform='translateX(110%)';setTimeout(()=>markDone(id,a,b),200)}
-  else if(s.dx<-90){s.el.style.transform='translateX(-110%)';setTimeout(()=>act(`Manquée. Recalculé à partir de ${toT(b)}`,()=>{st.from=b}),200)}
+  else if(s.dx<-90){s.el.style.transform='translateX(-110%)';setTimeout(()=>s.el.dataset.fut?postpone(id):missBlock(a,b),200)}
   else{s.el.style.transform='';setTimeout(()=>s.el.parentElement.classList.remove('swiping','l'),220)}
 }
 document.addEventListener('pointerup',endSwipe);
@@ -1208,13 +1442,14 @@ document.addEventListener('click',e=>{
   if(d.tsub){const t=timer&&st.tasks.find(x=>x.id==timer.id),s=t&&t.sub.find(x=>x.id==d.tsub);if(s){s.ok=!s.ok;touch();save();b.innerHTML=`<span class="ring${s.ok?' on':''}">${s.ok?ic.check:''}</span>`;b.nextElementSibling.className=s.ok?'okd':''}return}
   if(d.ba){const{id,a,b:bb}=draft;closeSheet();
     if(d.ba==='focus')openTimer(id,a,bb);else if(d.ba==='done')markDone(id,a,bb);
-    else if(d.ba==='miss')act(`Manquée. Recalculé à partir de ${toT(bb)}`,()=>{st.from=bb});
-    else if(d.ba==='tmr')act('Reportée à demain',()=>{const t=st.tasks.find(x=>x.id==id);if(t){t.from=dayOff(1);t.at=null}});
+    else if(d.ba==='miss')missBlock(a,bb);
+    else if(d.ba==='tmr')postpone(id);
     else openTask(id);return}
   if(d.q){const v=$('qsIn').value;if(d.q==='add'){if(addQuick(v))closeSheet();else{hint('Écris d\'abord ce que tu dois faire.','err');$('qsIn').focus()}}else{const o=parseQuick(v);closeSheet();openTask(undefined,toPreset(o))}return}
   if(d.ex!==undefined){$('qsIn').value=d.ex;updChips('qsIn','qsChips');$('qsIn').focus();return}
   if(d.sh){if(d.sh==='cancel')closeSheet();else if(d.sh==='save')saveSheet();else if(d.sh==='del'){const id=draft.id,m=mode;act(m==='task'?'Tâche supprimée':m==='event'?'Plan fixe supprimé':'Matière supprimée',()=>{if(m==='task')st.tasks=st.tasks.filter(x=>x.id!=id);else if(m==='event')st.events=st.events.filter(x=>x.id!=id);else{st.cats=st.cats.filter(x=>x.id!=id);st.tasks.forEach(t=>{if(t.cat==id)t.cat=null});st.events.forEach(v=>{if(v.cat==id)v.cat=null})}});closeSheet()}return}
   if(d.st){draft.d=Math.min(480,Math.max(15,draft.d+ +d.st));$('fD').textContent=dur(draft.d);return}
+  if(d.tdy!==undefined){const w=+d.tdy;draft.rdays=draft.rdays.includes(w)?draft.rdays.filter(x=>x!==w):[...draft.rdays,w];b.setAttribute('aria-pressed',String(draft.rdays.includes(w)));return}
   if(d.dy!==undefined){const w=+d.dy;draft.days=draft.days.includes(w)?draft.days.filter(x=>x!==w):[...draft.days,w];b.setAttribute('aria-pressed',String(draft.days.includes(w)));return}
   if(d.cat!==undefined&&draft){draft.cat=d.cat===''?null:+d.cat;b.parentElement.querySelectorAll('[data-cat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
   if(d.col){draft[mode==='cat'?'c':'ncol']=d.col;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
@@ -1226,18 +1461,23 @@ document.addEventListener('click',e=>{
   if(d.v!==undefined){const g=b.parentElement,k=g.dataset.k;
     if(k==='rep'){keepEvent();draft.rep=d.v;if(d.v==='custom'&&!draft.days.length)draft.days=[new Date().getDay()];drawEvent();return}
     if(k==='when'){keepTask();draft.when=d.v;drawTask();return}
+    if(k==='trep'){keepTask();draft.trep=d.v;if(d.v==='custom'&&!draft.rdays.length)draft.rdays=[new Date().getDay()];drawTask();return}
     draft[k]=k==='e'?d.v:+d.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
   if(d.tab){if(d.wdgo!==undefined)ui.wd=+d.wdgo;go(d.tab);return}
   if(d.wd!==undefined){ui.wd=+d.wd;saveUi();render();return}
   if(d.seg){ui.seg=d.seg;saveUi();render();return}
   if(d.tdone){ui.showDone=!ui.showDone;saveUi();render();return}
+  if(d.catch){const n=nowM(),over=plan().blocks.filter(x=>x.k==='task'&&x.b<=n);
+    if(d.catch==='re')act(`Recalculé à partir de ${toT(n)}`,()=>{st.from=n});
+    else{const had=st.tasks.some(isOpen);act(`${over.length} créneau${over.length>1?'x':''} coché${over.length>1?'s':''}`,()=>{for(const x of over){const t=st.tasks.find(v=>v.id==x.t.id);if(!t)continue;const m=Math.min(t.left,x.b-x.a);t.left-=m;st.done.push({a:x.a,b:x.b,m,n:t.n,id:t.id,cat:t.cat})}st.from=Math.max(st.from??0,over[over.length-1].b)});if(had&&!st.tasks.some(isOpen))setTimeout(confetti,150)}
+    return}
   if(d.hero){if(d.hero==='focus')openTimer(+d.id,+d.a,+d.b);else if(d.hero==='done')markDone(+d.id,+d.a,+d.b);else if(d.hero==='review')openReview();else openQuick();return}
   if(d.done){b.classList.add('on');const id=+d.done,a=+d.a,bb=+d.b;setTimeout(()=>markDone(id,a,bb),260);return}
   if(d.fin){b.classList.toggle('on');const id=+d.fin;setTimeout(()=>finishTask(id),200);return}
   if(d.blk){openBlock(+d.blk,+d.a,+d.b,+d.day);return}
   if(d.f){act(null,()=>{st.focus=+d.f})}
   else if(d.pk){act(null,()=>{st.peak=d.pk})}
-  else if(d.tmr){act('Reportée à demain',()=>{const t=st.tasks.find(x=>x.id==d.tmr);if(t){t.from=dayOff(1);t.at=null}})}
+  else if(d.tmr){postpone(+d.tmr)}
   else if(d.back){act('Remise à aujourd\'hui',()=>{const t=st.tasks.find(x=>x.id==d.back);if(t){t.from=null;t.at=null}})}
   else if(d.edit)openTask(d.edit);
   else if(d.eedit)openEvent(d.eedit);
@@ -1252,7 +1492,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='now'){const m=nowM();act(`Recalculé à partir de ${toT(Math.min(toM(st.end),Math.max(toM(st.start),m)))}`,()=>{st.from=m})}
   else if(b.id==='toCal')exportICS();
   else if(b.id==='copy')copyPlan();
-  else if(b.id==='restart')act('Journée recommencée',()=>{for(const x of st.done){const t=st.tasks.find(v=>v.id==x.id);if(t)t.left=Math.min(t.d,t.left+(x.b-x.a))}st.from=null;st.done=[]});
+  else if(b.id==='restart')act('Journée recommencée',()=>{for(const x of st.done){const t=st.tasks.find(v=>v.id==x.id);if(t)t.left=Math.min(t.d,t.left+(x.m??(x.b-x.a)))}st.from=null;st.done=[]});
   else if(b.id==='reset')act('Semaine exemple chargée',()=>{const nm=st.name;st=norm(sample());st.name=nm});
   else if(b.id==='wipe')act('Tout est effacé',()=>{const nm=st.name;st=norm(blank());st.name=nm});
 });
@@ -1266,7 +1506,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&id==='qaIn'){e.preventDefault();$('qaGo').click();return}
   if(e.key==='Enter'&&id==='nameIn'){e.target.blur();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('tci')){e.preventDefault();const c=e.target;openBlock(+c.dataset.id,+c.dataset.a,+c.dataset.b,+c.dataset.day);return}
-  if($('scrim').hidden)return;
+  if($('scrim').hidden){
+    const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+    if(typing||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.key==='n'||e.key==='N'||e.key==='+'){e.preventDefault();openQuick()}
+    else if(e.key>='1'&&e.key<='4'){go(['today','week','tasks','me'][+e.key-1])}
+    return}
   if(e.key==='Escape')closeSheet();
   if(e.key==='Enter'&&id==='qsIn'){e.preventDefault();document.querySelector('[data-q="add"]').click()}
   if(e.key==='Enter'&&id==='fN'){e.preventDefault();saveSheet()}
@@ -1283,6 +1528,8 @@ if(TOP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.ser
 
 rollover();render();initSync();
 if(fresh||!st.onb)openWelcome();
+document.querySelectorAll('#langSeg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.lg===LANG));b.addEventListener('click',()=>{if(b.dataset.lg===LANG)return;try{localStorage.setItem('dayflow-lang',b.dataset.lg)}catch(e){}location.reload()})});
+I18N.start();
 setInterval(()=>{if($('scrim').hidden&&!swp&&document.activeElement!==$('qaIn')){rollover();render()}},60000);
 setInterval(checkAlerts,20000);
 }
