@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9igrEcPIAwWTixBorGzIm1ziCdffFKJhZ60gJ4ooFyM=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UcX0eBlPhgmtg9H4akjfiDI9TRbJGQ3dGRYQsjqy1a0=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayFlow</title>
@@ -721,6 +721,18 @@ body.demo .toast{top:calc(52px + env(safe-area-inset-top,0px))}
   .ph h1{font-size:26px}
 }
 .bars div{background:light-dark(color-mix(in srgb,var(--blue) 28%,transparent),color-mix(in srgb,var(--blue) 55%,transparent))}
+
+/* assistant suggestions: a swipeable row, each chip keeps its size */
+.sugg{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 10px;margin:0 -2px;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.sugg button{flex:none;scroll-snap-align:start;min-height:38px;padding:0 14px;border-radius:999px;background:var(--sheetCard);border:1px solid var(--sep);color:var(--label);font-size:14px;font-weight:500;white-space:nowrap}
+.sugg button:last-child{margin-right:24px}
+.mact button{flex:none;min-height:36px}
+.sheet.asst{height:min(720px,calc(100dvh - 24px - env(safe-area-inset-top,0px)))}
+
+.sugl{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.sugl p{font-size:13px;color:var(--sec);margin:4px 2px}
+.sugl button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--sep);background:var(--sheetCard);border-radius:14px;min-height:46px;padding:8px 14px;font-size:15px;color:var(--label)}
+.sugl button svg{color:#7b5cff;flex:none}
 </style>
 </head>
 <body>
@@ -2177,8 +2189,8 @@ const SUGG=()=>T3(['Ajoute une séance de sport demain à 18h','Je suis fatigué
 function drawChat(){
   $('sheet').classList.add('asst');
   $('sheet').innerHTML=head(T3('Fermer','Close','Cerrar'),T3('Assistant DayFlow','DayFlow assistant','Asistente DayFlow'),'')+`<p class="asl">${xIc.spark}${T3('Assistant local : il comprend des commandes simples avec des règles, sans IA externe, gratuit et hors ligne.','Local assistant: it understands simple commands with rules, no external AI, free and offline.','Asistente local: entiende órdenes sencillas con reglas, sin IA externa, gratis y sin conexión.')}</p>
-  <div class="msgs" id="msgs">${chat.map(m=>`<div class="msg${m.me?' me':''}"><p>${m.h||esc(m.t)}</p>${m.acts?`<div class="mact">${m.acts.map(a=>`<button data-x="asact" data-v="${esc(a[0])}">${esc(a[1])}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
-  <div class="sugg">${SUGG().map(s=>`<button data-x="assay" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+  <div class="msgs" id="msgs">${chat.map(m=>`<div class="msg${m.me?' me':''}"><p>${m.h||esc(m.t)}</p>${m.acts?`<div class="mact">${m.acts.map(a=>`<button data-x="asact" data-v="${esc(a[0])}">${esc(a[1])}</button>`).join('')}</div>`:''}</div>`).join('')}${chat.length===1?`<div class="sugl"><p>${T3('Essaie par exemple :','Try for example:','Prueba por ejemplo:')}</p>${SUGG().map(s=>`<button data-x="assay" data-v="${esc(s)}">${xIc.spark.replace('width="20" height="20"','width="16" height="16"')}<span>${esc(s)}</span></button>`).join('')}</div>`:''}</div>
+  ${chat.length>1?`<div class="sugg">${SUGG().map(s=>`<button data-x="assay" data-v="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
   <div class="asf"><input id="asIn" maxlength="140" autocomplete="off" enterkeyhint="send" placeholder="${T3('Écris une demande…','Type a request…','Escribe una petición…')}"><button class="qbtn" data-x="assend" aria-label="${T3('Envoyer','Send','Enviar')}">${xIc.send}</button></div>`;
   const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;
 }
