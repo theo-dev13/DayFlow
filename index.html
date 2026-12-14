@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-h7bLzIcY0UlxixNECfIHlJNUPR6A60F2KP7UcKD5WMk=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lHmcDPOR3ArwLjBNeSMnhrqM3Pf6G5E1L6RaA3arx8s=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayFlow</title>
@@ -834,7 +834,7 @@ const uniq=a=>[...new Set(a)].sort();
 const COL={red:'#ff3b30',orange:'#ff9500',yellow:'#ffcc00',green:'#34c759',teal:'#30b0c7',blue:'#007aff',indigo:'#5856d6',purple:'#af52de',pink:'#ff2d55',brown:'#a2845e'};
 const COLN={red:'Rouge',orange:'Orange',yellow:'Jaune',green:'Vert',teal:'Turquoise',blue:'Bleu',indigo:'Indigo',purple:'Violet',pink:'Rose',brown:'Marron'};
 
-const sample=()=>{const x=sample0();if(LANG==='fr')return x;const t=v=>typeof v==='string'&&v?tr(v):v;
+const sample=()=>{const x=sample0();x.lang=LANG;if(LANG==='fr')return x;const t=v=>typeof v==='string'&&v?tr(v):v;
   x.cats.forEach(c=>c.n=t(c.n));x.events.forEach(e=>e.n=t(e.n));x.tasks.forEach(k=>{k.n=t(k.n);k.note=t(k.note);(k.sub||[]).forEach(u=>u.n=t(u.n))});return x};
 const sample0=()=>{const w=new Date().getDay(),H={},HC={};
   [[150,{11:60,12:60,13:30}],[95,{11:45,14:50}],[210,{12:120,13:60,11:30}],[0,{}],[180,{11:90,13:60,14:30}],[120,{12:75,11:45}]].forEach(([m,c],i)=>{const k=dayOff(i-6);H[k]=m;HC[k]=c});
@@ -1523,7 +1523,7 @@ async function pull(remoteWins){
   const{data,error}=await sb.from('dayflow').select('data').eq('user_id',user.id).maybeSingle();
   syncing=false;if(error){syncErr=true;renderAccount();return}syncErr=false;
   const r=data&&data.data;
-  if(r&&Array.isArray(r.tasks)&&(remoteWins||(r.ts||0)>(st.ts||0))){const ts=r.ts;st=norm(r);st.onb=true;if(rollover())push();st.ts=Math.max(st.ts,ts||0);syncAt=new Date();render();syncAlerts()}
+  if(r&&Array.isArray(r.tasks)&&(remoteWins||(r.ts||0)>(st.ts||0))){const ts=r.ts;st=norm(r);st.onb=true;relang();if(rollover())push();st.ts=Math.max(st.ts,ts||0);syncAt=new Date();render();syncAlerts()}
   else await push();
 }
 function renderAccount(){
@@ -2069,7 +2069,7 @@ function demoData(){
     const d=Math.max(1,Math.round(m/50)),mv=rnd()<.35?1+(rnd()<.3?1:0):0;histN[k]={d,m:mv};
     let rest=m;const slots=[9,10,11,14,15,16,17,19,20];while(rest>0){const h=slots[Math.floor(rnd()*slots.length)],v=Math.min(rest,30);hours[h]=(hours[h]||0)+v*(h>=9&&h<=11?1.6:h>=19?.6:1);rest-=v}}
   for(const h in hours)hours[h]=Math.round(hours[h]);
-  const s={v:6,demo:true,name:'Theo',uni:'Universidad Europea de Málaga',prog:T3('Licence Marketing · 2e année','BA Marketing · 2nd year','Grado en Marketing · 2.º curso'),ts:Date.now(),day:today,onb:true,view:'day',focus:2,peak:'am',rem:false,start:'07:30',end:'23:30',from:null,seq:500,cats,events,tasks,done,hist,histCat,histN,hours,moved:0,exams:[]};
+  const s={v:6,demo:true,lang:LANG,name:'Theo',uni:'Universidad Europea de Málaga',prog:T3('Licence Marketing · 2e année','BA Marketing · 2nd year','Grado en Marketing · 2.º curso'),ts:Date.now(),day:today,onb:true,view:'day',focus:2,peak:'am',rem:false,start:'07:30',end:'23:30',from:null,seq:500,cats,events,tasks,done,hist,histCat,histN,hours,moved:0,exams:[]};
   s.from=toM(s.events.find(e=>e.id===6).s);s.quietFrom=1;
   const prevSt=st;st=s;
   const e1={id:++s.seq,n:T3('Statistiques','Statistics','Estadística'),date:dayOff(4),time:'09:00',diff:3,hours:9,prep:30,cat:12},e2={id:++s.seq,n:T3('Marketing digital','Digital marketing','Marketing digital'),date:dayOff(10),time:'11:00',diff:2,hours:6,prep:50,cat:11};
@@ -2149,7 +2149,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='asIn'
 document.addEventListener('input',e=>{if(e.target.id==='exP'){$('exPv').textContent=e.target.value+' %'}});
 document.addEventListener('click',e=>{const b=e.target.closest('.seg[data-k="diff"] button');if(b&&draft&&mode==='exam'){e.stopImmediatePropagation();keepExam();draft.diff=+b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}},true);
 
-if(DEMO&&(!st.demo||st.day!==ymd(new Date()))){st=norm(demoData());fresh=false;save()}
+// ---------- example data follows the language ----------
+const TRI=[["Cours de marketing", "Marketing class", "Clase de marketing"], ["Déjeuner", "Lunch", "Comida"], ["Dîner entre amis", "Dinner with friends", "Cena con amigos"], ["Basket", "Basketball", "Baloncesto"], ["Slides du projet de groupe", "Group project slides", "Diapositivas del proyecto de grupo"], ["Réviser l'examen de Gestión", "Revise for the Gestión exam", "Repasar el examen de Gestión"], ["Devoir PSM", "PSM assignment", "Trabajo de PSM"], ["Lire le chapitre 4", "Read chapter 4", "Leer el capítulo 4"], ["Appel avec le groupe", "Call with the group", "Llamada con el grupo"], ["Courses", "Groceries", "Compras"], ["Répondre au groupe WhatsApp", "Reply to the WhatsApp group", "Responder al grupo de WhatsApp"], ["Préparer l'oral d'anglais", "Prepare the English oral", "Preparar el oral de inglés"], ["Vocabulaire d'anglais", "English vocabulary", "Vocabulario de inglés"], ["Projet de groupe", "Group project", "Proyecto de grupo"], ["Perso", "Personal", "Personal"], ["Une liste de 20 mots, à voix haute.", "A list of 20 words, out loud.", "Una lista de 20 palabras, en voz alta."], ["Chapitres 1 à 3", "Chapters 1 to 3", "Capítulos 1 a 3"], ["Exercices type examen", "Exam-style exercises", "Ejercicios tipo examen"], ["Relire la consigne", "Reread the brief", "Releer el enunciado"], ["Rédiger l'analyse", "Write the analysis", "Redactar el análisis"], ["Mise en page et envoi", "Layout and submit", "Maquetación y entrega"], ["Envoyer au groupe avant 18 h.", "Send to the group before 6 pm.", "Enviar al grupo antes de las 18 h."], ["Partie analyse concurrentielle + persona.", "Competitor analysis + persona section.", "Parte de análisis de la competencia + persona."], ["Projet de groupe", "Group project", "Proyecto de grupo"], ["Perso", "Personal", "Personal"], ["Session générée par le mode Partiels.", "Session generated by Exam mode.", "Sesión generada por el modo Exámenes."]];
+function relang(){
+  if(st.lang===LANG)return;const I={fr:0,en:1,es:2}[LANG],m=new Map();TRI.forEach(t=>t.forEach(v=>m.set(v,t[I])));
+  const f=v=>typeof v==='string'&&m.has(v)?m.get(v):v;
+  const g=v=>{if(typeof v!=='string')return v;return f(v.replace(/^(Révision|Revision|Repaso) (.+) · (\d+\/\d+)$/,(x,a,b,c)=>T3('Révision ','Revision ','Repaso ')+b+' · '+c).replace(/^(Partiel : |Exam: |Examen: )/,T3('Partiel : ','Exam: ','Examen: ')))};
+  st.tasks.forEach(t=>{t.n=g(t.n);t.note=f(t.note);(t.sub||[]).forEach(x=>x.n=f(x.n))});st.cats.forEach(c=>c.n=f(c.n));st.events.forEach(e=>e.n=g(e.n));st.done.forEach(d=>d.n=g(d.n));
+  st.lang=LANG;save();
+}
+
+if(DEMO&&(!st.demo||st.day!==ymd(new Date())||st.lang!==LANG)){st=norm(demoData());fresh=false;save()}
+if(!DEMO)relang();
 rollover();render();if(!DEMO)initSync();
 if(!DEMO&&(fresh||!st.onb))openWelcome();
 {const ls=$('langSel');ls.value=LANG;ls.addEventListener('change',()=>{if(ls.value===LANG)return;try{localStorage.setItem('dayflow-lang',ls.value)}catch(e){}location.reload()})}
