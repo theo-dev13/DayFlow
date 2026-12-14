@@ -3,7 +3,8 @@
 **Le GPS de la journée étudiante.** DayFlow transforme une liste de tâches en planning réaliste. Il place les tâches entre les cours et les autres plans fixes, s'adapte à l'énergie du jour et recalcule la suite dès qu'un créneau est manqué.
 
 - **Appli :** https://theo-dev13.github.io/DayFlow/ (installable sur iPhone et iPad depuis Safari : Partager → Sur l'écran d'accueil)
-- **Étude de cas :** https://theo-dev13.github.io/DayFlow/etude-de-cas.html
+- **Étude de cas :** https://theo-dev13.github.io/DayFlow/etude-de-cas.html ([English](https://theo-dev13.github.io/DayFlow/etude-de-cas-en.html) · [Español](https://theo-dev13.github.io/DayFlow/etude-de-cas-es.html))
+- **Démo :** https://theo-dev13.github.io/DayFlow/?demo=1
 
 ## Le problème
 
