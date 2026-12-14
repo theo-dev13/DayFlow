@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TTILkVOkwM2jCcWDDanKF2VFx/LK2IgbUlljyY044nM=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayFlow</title>
 <meta property="og:type" content="website">
@@ -610,7 +612,7 @@ textarea.full{resize:vertical;min-height:64px;line-height:1.4;font-size:16px}
     </div>
     <div class="sec">
       <h2>Données</h2>
-      <div class="card"><button class="addrow" id="restart">Recommencer la journée</button><button class="addrow" id="reset">Charger la semaine exemple</button><button class="addrow red" id="wipe">Tout effacer</button></div>
+      <div class="card"><button class="addrow" id="exportData">Exporter mes données</button><button class="addrow" id="restart">Recommencer la journée</button><button class="addrow" id="reset">Charger la semaine exemple</button><button class="addrow red" id="wipe">Tout effacer</button></div>
     </div>
     <div class="sec" id="instWrap" hidden>
       <div class="card"><div class="fr"><span>Installer DayFlow</span><span style="color:var(--sec);font-size:15px">Partager → Sur l'écran d'accueil</span></div></div>
@@ -732,7 +734,7 @@ const D={
 "Ton bilan du jour est prêt":["Your daily review is ready","Tu resumen del día está listo"],
 "Compte DayFlow":["DayFlow account","Cuenta DayFlow"],"Se connecter ou créer un compte":["Sign in or create an account","Inicia sesión o crea una cuenta"],"Se connecter":["Sign in","Iniciar sesión"],"Créer un compte":["Create an account","Crear una cuenta"],"Se déconnecter":["Sign out","Cerrar sesión"],
 "Email":["Email","Correo"],"Mot de passe (6 caractères min.)":["Password (6 characters min.)","Contraseña (mín. 6 caracteres)"],"Mot de passe oublié ?":["Forgot password?","¿Olvidaste la contraseña?"],"Nouveau mot de passe":["New password","Nueva contraseña"],"Nouveau mot de passe (6 caractères min.)":["New password (6 characters min.)","Nueva contraseña (mín. 6 caracteres)"],
-"Connecté":["Signed in","Conectado"],"Hors ligne":["Offline","Sin conexión"],"Chargement…":["Loading…","Cargando…"],"Indisponible hors ligne":["Unavailable offline","No disponible sin conexión"],"Synchroniser maintenant":["Sync now","Sincronizar ahora"],"Un instant…":["One moment…","Un momento…"],"En cours…":["Working…","En curso…"],
+"Connecté":["Signed in","Conectado"],"Hors ligne":["Offline","Sin conexión"],"Chargement…":["Loading…","Cargando…"],"Indisponible hors ligne":["Unavailable offline","No disponible sin conexión"],"Synchroniser maintenant":["Sync now","Sincronizar ahora"],"Exporter mes données":["Export my data","Exportar mis datos"],"Un instant…":["One moment…","Un momento…"],"En cours…":["Working…","En curso…"],
 "Compte créé":["Account created","Cuenta creada"],"Compte créé. Clique sur le lien reçu par email, puis reviens te connecter ici.":["Account created. Click the link in your email, then come back here to sign in.","Cuenta creada. Haz clic en el enlace del correo y vuelve aquí para iniciar sesión."],
 "Confirme d'abord ton email : clique sur le lien reçu.":["Confirm your email first: click the link you received.","Primero confirma tu correo: haz clic en el enlace recibido."],"Email ou mot de passe incorrect.":["Wrong email or password.","Correo o contraseña incorrectos."],"Entre une adresse email valide.":["Enter a valid email address.","Introduce un correo válido."],
 "Email envoyé. Ouvre le lien pour choisir un nouveau mot de passe.":["Email sent. Open the link to choose a new password.","Correo enviado. Abre el enlace para elegir una nueva contraseña."],"Mot de passe modifié":["Password changed","Contraseña cambiada"],"Mot de passe trop court (6 caractères minimum).":["Password too short (6 characters minimum).","Contraseña demasiado corta (mínimo 6 caracteres)."],
@@ -1270,7 +1272,7 @@ function addSub(){keepTask();const v=($('fSub').value||'').trim();if(!v)return;d
 // ---------- welcome, actions, quick add ----------
 function openWelcome(){
   begin('onb');$('sheet').classList.add('wel');
-  $('sheet').innerHTML=`<div class="wl col"><img src="icon-180.png" alt="" class="wicon" onerror="this.remove()"><h3 id="shT">DayFlow</h3><p class="wtag">Le GPS de ta journée</p>
+  $('sheet').innerHTML=`<div class="wl col"><img src="icon-180.png" alt="" class="wicon"><h3 id="shT">DayFlow</h3><p class="wtag">Le GPS de ta journée</p>
   <label class="wname"><span>Comment tu t'appelles ?</span><input id="onbName" placeholder="Ton prénom" maxlength="20" autocomplete="given-name" value="${esc(st.name||'')}"></label>
   <div class="wf"><div>${ic.list}<p><b>Tu écris, il planifie</b>« Réviser stats 1h demain » : DayFlow trouve le bon créneau.</p></div><div>${ic.gauge}<p><b>Selon ton énergie</b>Fatigué ou en forme, tes blocs de travail s'adaptent.</p></div><div>${ic.route}<p><b>Il recalcule tout seul</b>Une tâche manquée ? La suite se réorganise, comme un GPS.</p></div></div>
   <div class="cbtns"><button class="cbtn white wide" data-onb="sample">Découvrir avec un exemple</button><button class="cbtn ghostw wide" data-onb="blank">Commencer de zéro</button><button class="cbtn plain wide" data-x="demoon" style="color:#fff">${T3('Voir la démonstration (profil étudiant)','See the demo (student profile)','Ver la demostración (perfil de estudiante)')}</button></div></div>`;
@@ -1499,6 +1501,9 @@ function exportICS(){
   a.href=url;a.download=`dayflow-${st.day}.ics`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
   toast('Ouvre le fichier pour l\'ajouter au Calendrier');
 }
+function exportData(){
+  try{const blob=new Blob([JSON.stringify({app:'DayFlow',exported:new Date().toISOString(),data:st},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dayflow-mes-donnees.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(T3('Données exportées','Data exported','Datos exportados'))}catch(e){toast(T3('Export impossible ici','Export not possible here','No se puede exportar aquí'))}
+}
 function copyPlan(){
   const lines=plan().items.filter(i=>i.k!=='free'&&i.k!=='brk').map(i=>`${toT(i.a)}–${toT(i.b)}  ${i.k==='task'?i.t.n:i.n}${i.k==='past'?' (fait)':''}`);
   const txt=`${cap1(new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'}))} · mon planning DayFlow\n\n${lines.join('\n')}`;
@@ -1527,7 +1532,7 @@ function renderAccount(){
   if(!sb){$('acct').innerHTML='<div class="fr"><span>Compte</span><span style="color:var(--sec)">Chargement…</span></div>';$('acctHint').textContent='';return}
   if(!user){$('acct').innerHTML=`<button class="addrow" data-au="open">${ic.user}Se connecter ou créer un compte</button>`;$('acctHint').textContent='Retrouve ton planning sur ton iPad, ton téléphone et ton ordinateur, et reçois les rappels même appli fermée.';return}
   const stTxt=!navigator.onLine?'Hors ligne':syncing?'En cours…':syncErr?'Échec, nouvel essai bientôt':syncAt?'À '+toT(syncAt.getHours()*60+syncAt.getMinutes()):'—';
-  $('acct').innerHTML=`<div class="fr"><span>Connecté</span><span style="color:var(--sec);font-size:15px;overflow-wrap:anywhere">${esc(user.email||'')}</span></div><div class="fr"><span>Synchronisation</span><span style="color:${syncErr?'var(--red)':'var(--sec)'};font-size:15px">${stTxt}</span></div><button class="addrow" data-au="sync">Synchroniser maintenant</button><button class="addrow" data-au="out" style="color:var(--red)">Se déconnecter</button>`;
+  $('acct').innerHTML=`<div class="fr"><span>Connecté</span><span style="color:var(--sec);font-size:15px;overflow-wrap:anywhere">${esc(user.email||'')}</span></div><div class="fr"><span>Synchronisation</span><span style="color:${syncErr?'var(--red)':'var(--sec)'};font-size:15px">${stTxt}</span></div><button class="addrow" data-au="sync">Synchroniser maintenant</button><button class="addrow" data-au="out" style="color:var(--red)">Se déconnecter</button><button class="addrow" data-au="del" style="color:var(--red)">${T3('Supprimer mon compte','Delete my account','Eliminar mi cuenta')}</button>`;
   $('acctHint').textContent='Tes modifications sont envoyées automatiquement.';
 }
 function openAuth(recovery){
@@ -1545,6 +1550,10 @@ async function authAction(kind,btn){
   if(!sb)return;
   if(kind==='open'){openAuth(false);return}
   if(kind==='sync'){pull(false);return}
+  if(kind==='del'){
+    if(!btn.dataset.armed){btn.dataset.armed='1';btn.textContent=T3('Confirmer : supprimer définitivement le compte et ses données en ligne','Confirm: permanently delete the account and its online data','Confirmar: eliminar definitivamente la cuenta y sus datos en línea');setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=T3('Supprimer mon compte','Delete my account','Eliminar mi cuenta')}},6000);return}
+    btn.disabled=true;try{if(pushOn)await disablePush();const{error}=await sb.rpc('delete_my_account');if(error)throw error;await sb.auth.signOut();user=null;syncAt=null;render();toast(T3('Compte supprimé. Ton planning reste seulement sur cet appareil.','Account deleted. Your schedule stays only on this device.','Cuenta eliminada. Tu planificación solo queda en este dispositivo.'))}catch(x){btn.disabled=false;toast(T3('Suppression impossible, réessaie','Could not delete, try again','No se pudo eliminar, inténtalo de nuevo'))}
+    return}
   if(kind==='out'){if(pushOn)await disablePush();await sb.auth.signOut();user=null;syncAt=null;render();toast('Déconnecté. Ton planning reste sur cet appareil.');return}
   const em=$('aE')?$('aE').value.trim():'',pw=$('aP')?$('aP').value:'';
   const back=location.href.split('#')[0].split('?')[0];
@@ -1563,7 +1572,7 @@ async function authAction(kind,btn){
 function afterLogin(){if(st.rem&&canPush()&&Notification.permission==='granted')enablePush().catch(()=>{})}
 function initSync(){
   if(!SB_URL||!SB_KEY||!TOP)return;renderAccount();
-  const s=document.createElement('script');s.src=SB_LIB;
+  const s=document.createElement('script');s.src=SB_LIB;s.integrity='sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O';s.crossOrigin='anonymous';s.referrerPolicy='no-referrer';
   s.onload=async()=>{try{
     sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     sb.auth.onAuthStateChange((ev,session)=>{user=session?session.user:null;if(ev==='PASSWORD_RECOVERY')setTimeout(()=>openAuth(true),300);renderAccount()});
@@ -1660,6 +1669,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='now'){const m=nowM();act(`Recalculé à partir de ${toT(Math.min(toM(st.end),Math.max(toM(st.start),m)))}`,()=>{st.from=m})}
   else if(b.id==='toCal')exportICS();
   else if(b.id==='copy')copyPlan();
+  else if(b.id==='exportData')exportData();
   else if(b.id==='restart')act('Journée recommencée',()=>{for(const x of st.done){const t=st.tasks.find(v=>v.id==x.id);if(t)t.left=Math.min(t.d,t.left+(x.m??(x.b-x.a)))}st.from=null;st.done=[]});
   else if(b.id==='reset')act('Semaine exemple chargée',()=>{const nm=st.name;st=norm(sample());st.name=nm});
   else if(b.id==='wipe')act('Tout est effacé',()=>{const nm=st.name;st=norm(blank());st.name=nm});
