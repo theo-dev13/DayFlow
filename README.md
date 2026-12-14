@@ -54,3 +54,9 @@ Fichiers du dépôt : `index.html` (l'appli), `sw.js` (hors ligne et notificatio
 Concept, étude de marché et persona : projet de groupe G1 du cours Product and Service Management à l'Universidad Europea de Andalucía, avec Natalia, Zineb et Javier.
 
 Application : conçue et pilotée par **Theo** (vision, priorités, design, tests), développée avec un assistant IA.
+
+## Sécurité
+- Règles RLS sur toutes les tables : chaque compte ne voit que ses données.
+- Politique de sécurité du contenu (CSP) dans `index.html` : seuls le script de l'appli (empreinte SHA-256), Supabase et Google Fonts sont autorisés. **Après toute modification du script de `index.html`, recalculer l'empreinte `sha256-…` de la balise CSP**, sinon l'appli ne se lance plus.
+- La librairie Supabase est chargée avec une vérification d'intégrité (SRI).
+- Export des données (Moi → Données) et suppression du compte (Moi → Compte).
