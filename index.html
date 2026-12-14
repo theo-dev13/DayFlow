@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ohosQQt6BmQfH0nsHffCRQFKE7tK8R027Vw4W0x2BYU=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9igrEcPIAwWTixBorGzIm1ziCdffFKJhZ60gJ4ooFyM=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hejpijsacxkmdphvbwzn.supabase.co wss://hejpijsacxkmdphvbwzn.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DayFlow</title>
@@ -2353,7 +2353,10 @@ if(DEMO&&(!st.demo||st.day!==ymd(new Date())||st.lang!==LANG)){st=norm(demoData(
 if(!DEMO)relang();
 rollover();render();if(!DEMO)initSync();
 if(!DEMO&&(fresh||!st.onb))openWelcome();
-{const ls=$('langSel');ls.value=LANG;ls.addEventListener('change',()=>{if(ls.value===LANG)return;try{localStorage.setItem('dayflow-lang',ls.value)}catch(e){}location.reload()})}
+{const ls=$('langSel');ls.value=LANG;ls.addEventListener('change',()=>{const v=ls.value;if(v===LANG)return;try{localStorage.setItem('dayflow-lang',v)}catch(e){}
+  // a ?lang= in the address would win over the choice on reload: carry the new choice in the address instead
+  try{const u=new URL(location.href);if(u.searchParams.has('lang')){u.searchParams.set('lang',v);location.replace(u.toString());return}}catch(e){}
+  location.reload()})}
 I18N.start();
 setInterval(()=>{if($('scrim').hidden&&!swp&&document.activeElement!==$('qaIn')){rollover();render()}},60000);
 setInterval(checkAlerts,20000);
